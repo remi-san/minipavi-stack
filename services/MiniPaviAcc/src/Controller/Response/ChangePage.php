@@ -13,7 +13,7 @@ class ChangePage implements Response {
     }
 
     public function execute(array $context, string $vdt): array {
-        $context['step'] = $this->page;
+        $context['route'] = $this->page;
         return $context;
     }
 
