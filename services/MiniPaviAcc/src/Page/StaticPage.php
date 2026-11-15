@@ -2,7 +2,7 @@
 
 namespace MiniPaviService\Page;
 
-use MiniPavi\MiniPaviCli;
+use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use MiniPaviService\Page\Display\Display;
 
@@ -12,6 +12,7 @@ use MiniPaviService\Page\Display\Display;
 final readonly class StaticPage implements Page {
 
 	public function __construct(
+		private MiniPaviClient $client,
 		private Display $display,
 		private ?Input $input = null,
 	) {
@@ -23,10 +24,10 @@ final readonly class StaticPage implements Page {
 	******************/
 
 	public function display(array $data = array()): string {
-		return MiniPaviCli::clearScreen().VDT_CUROFF.$this->display->toVdt();
+		return $this->client->clearScreen().VDT_CUROFF.$this->display->toVdt($this->client);
 	}
 
 	public function readInput(array $prefill = array()): ?array {
-		return $this->input?->toCommand($prefill);
+		return $this->input?->toCommand($this->client,$prefill);
 	}
 }

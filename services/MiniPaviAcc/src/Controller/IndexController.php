@@ -2,14 +2,12 @@
 
 namespace MiniPaviService\Controller;
 
-use MiniPavi\MiniPaviCli;
 use MiniPaviService\Controller;
 use MiniPaviService\Controller\Response\ChangePage;
-use MiniPaviService\Controller\Response\DisplayPage;
-use MiniPaviService\Controller\Response\EmptyResponse;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Controller\Response\RunExternalService;
 use MiniPaviService\Directory;
+use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 
 final class IndexController implements Controller {
@@ -19,6 +17,7 @@ final class IndexController implements Controller {
     // state: where the previous request left the controller (PHP forgets everything between
     // two requests of the gateway, so the caller keeps it in the user context)
     public function __construct(
+        private MiniPaviClient $client,
         private Page $page,
         private Directory $directory,
         private string $state = self::STATE_INIT,
@@ -62,43 +61,37 @@ final class IndexController implements Controller {
     private function display(): Response {
         $vdt =PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.VDT_RESET_DRCS.$this->page->display();
 
-        if (MiniPaviCli::$typeSocket == 'other') {
-            $vdt.=MiniPaviCli::writeLine0("Connexion de ".MiniPaviCli::$remoteAddr);
+        if ($this->client->typeSocket() == 'other') {
+            $vdt.=$this->client->writeLine0("Connexion de ".$this->client->remoteAddr());
         }
 
-        $this->state = self::STATE_INIT_INPUT;
-
-        return new DisplayPage($vdt);
+        return $this->initInput($vdt);
     }
 
-    private function initInput(): Response {
+    private function initInput(?string $vdt = null): Response {
         $this->state = self::STATE_READ_INPUT;
 
         return new RunCommand(
-            $this->page->readInput((array)MiniPaviCli::$content),
-            false
+            $vdt ?? '',
+            $this->page->readInput($this->client->content())
         );
     }
 
     private function readInput(): Response {
 
-        if (MiniPaviCli::$fctn == self::KEY_REFRESH) {
-            $this->state = self::STATE_INIT;
-            return new EmptyResponse();
+        if ($this->client->fctn() == self::KEY_REFRESH) {
+            return $this->init();
         }
 
-        if (MiniPaviCli::$fctn == self::KEY_GUIDE) {
+        if ($this->client->fctn() == self::KEY_GUIDE) {
             $this->state = self::STATE_INIT;
-            return new ChangePage('directory');
+            return new ChangePage(DirectoryController::NAME);
         }
 
-        $contentUrl = '';
-        foreach(@MiniPaviCli::$content as $val) $contentUrl .= $val;
+        $contentUrl = $this->client->contentAsString();
 
         if (\strlen($contentUrl)<2) {
-            $this->state = self::STATE_INIT_INPUT;
-
-            return new DisplayPage(MiniPaviCli::writeLine0("Saisissez un code d'accès"));
+            return $this->initInput($this->client->writeLine0("Saisissez un code d'accès"));
         }
 
         $url=filter_var($contentUrl, FILTER_VALIDATE_URL);
@@ -107,15 +100,13 @@ final class IndexController implements Controller {
             $service = $this->directory->getService($contentUrl);
 
             if ($service === null) {
-                $this->state = self::STATE_INIT_INPUT;
-
-                return new DisplayPage(MiniPaviCli::writeLine0("Service inexistant"));
+                return $this->initInput($this->client->writeLine0("Service inexistant"));
             }
 
             $url = $service->url;
         }
 
         $this->state = self::STATE_INIT;
-        return new RunExternalService(MiniPaviCli::writeLine0("Cnx en cours. Cnx/Fin pour revenir."), $url, RunExternalService::CALL_MODE_CONNECT);
+        return new RunExternalService($this->client->writeLine0("Cnx en cours. Cnx/Fin pour revenir."), $url, RunExternalService::CALL_MODE_CONNECT);
     }
 }

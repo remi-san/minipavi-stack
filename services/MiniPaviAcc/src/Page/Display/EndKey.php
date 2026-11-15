@@ -2,7 +2,7 @@
 
 namespace MiniPaviService\Page\Display;
 
-use MiniPavi\MiniPaviCli;
+use MiniPaviService\MiniPaviClient;
 
 /**
  * "Connexion/fin" hint, telling how to come back to this screen (<endkey> in
@@ -20,9 +20,9 @@ final readonly class EndKey implements Element {
 	}
 
 	// The kind of client is known from the current request to the service
-	public function getContent(): string {
-		if (MiniPaviCli::$versionMinitel != '???' && MiniPaviCli::$typeSocket == 'websocket')
-			return MiniPaviCli::setPos(9,$this->row ?? 23).VDT_TXTWHITE.'[Maj] +'.Key::badge('Connexion/fin',$this->color);
-		return MiniPaviCli::setPos(12,$this->row ?? 24).Key::badge('Connexion/fin',$this->color);
+	public function getContent(MiniPaviClient $client): string {
+		if ($client->versionMinitel() != '???' && $client->typeSocket() == 'websocket')
+			return $client->setPos(9,$this->row ?? 23).VDT_TXTWHITE.'[Maj] +'.Key::badge($client,'Connexion/fin',$this->color);
+		return $client->setPos(12,$this->row ?? 24).Key::badge($client,'Connexion/fin',$this->color);
 	}
 }

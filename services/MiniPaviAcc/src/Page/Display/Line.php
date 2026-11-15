@@ -2,7 +2,7 @@
 
 namespace MiniPaviService\Page\Display;
 
-use MiniPavi\MiniPaviCli;
+use MiniPaviService\MiniPaviClient;
 
 /**
  * Horizontal line made of a repeated character (<line> in config/pages/index.xml)
@@ -35,7 +35,7 @@ final readonly class Line implements Element {
 			throw new \InvalidArgumentException("Line of length $this->length from column $col goes past column 40");
 	}
 
-	public function getContent(): string {
-		return MiniPaviCli::setPos($this->col,$this->row).$this->color->text().MiniPaviCli::repeatChar($this->char,$this->length);
+	public function getContent(MiniPaviClient $client): string {
+		return $client->setPos($this->col,$this->row).$this->color->text().$client->repeatChar($this->char,$this->length);
 	}
 }

@@ -1,47 +1,47 @@
 <?php
 namespace MiniPaviService;
 
-use MiniPavi\MiniPaviCli;
 
 final class Service {
 
-	public function __construct(private Router $router) {
+	public function __construct(
+		private MiniPaviClient $client,
+		private Router $router,
+	) {
 	}
 
 	public function run(): void {
 
-		MiniPaviCli::start();
+		$this->client->start();
 
-		if (MiniPaviCli::$fctn == Controller::FCTN_CONNECT || MiniPaviCli::$fctn == Controller::FCTN_DIRECT_CONNECT) {
-			$context = [];
-			MiniPaviCli::$content = [];
+		if ($this->client->fctn() == Controller::FCTN_CONNECT || $this->client->fctn() == Controller::FCTN_DIRECT_CONNECT) {
+			$context = new Context();
+			$this->client->clearContent();
 			trigger_error("[MiniPaviAcc] CNX");
 		} else {
-			$context = unserialize(MiniPaviCli::$context);		// Récupération du contexte utilisateur
+			$context = Context::unserialize($this->client->context());		// Récupération du contexte utilisateur
 		}
 
-		$context['route'] ??= $this->router->defaultRoute();
+		$context->route ??= $this->router->defaultRoute();
 
-		if (MiniPaviCli::$fctn == Controller::FCTN_DISCONNECT) {
+		if ($this->client->fctn() == Controller::FCTN_DISCONNECT) {
 				trigger_error("[MiniPaviAcc] DECO");
 				return;
 		}
 
-		$vdt='';		// Contenu à envoyer au Minitel de l'utilisateur
-
 		while(true) {
-			$route = $context['route'];
+			$route = $context->route;
 
 			$controller = $this->router->route($route);
-			$controller->setState($context['controller_state'][$route] ?? Controller::STATE_INIT);
-			$controller->setData($context['controller_data'][$route] ?? []);
+			$controller->setState($context->controllerState($route) ?? Controller::STATE_INIT);
+			$controller->setData($context->controllerData($route));
 
 			$response = $controller->run();
 
-			$vdt = $response->getVdt() ?? $vdt;
-			$context['controller_state'][$route] = $controller->state();
-			$context['controller_data'][$route] = $controller->data();
-			$context = $response->execute($context, $vdt);
+			$context->setControllerState($route, $controller->state());
+			$context->setControllerData($route, $controller->data());
+			
+			$response->execute($this->client, $context);
 
 			if ($response->interrupts()) {
 				return;
