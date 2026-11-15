@@ -25,8 +25,19 @@ final class IndexController implements Controller {
     ) {
     }
 
+    public function setState(string $state): void {
+        $this->state = $state;
+    }
+
     public function state(): string {
         return $this->state;
+    }
+
+    public function setData(array $data): void {
+    }
+
+    public function data(): array {
+        return array();
     }
 
     public function run(): Response {
@@ -105,6 +116,6 @@ final class IndexController implements Controller {
         }
 
         $this->state = self::STATE_INIT;
-        return new RunExternalService(MiniPaviCli::writeLine0("Cnx en cours. Cnx/Fin pour revenir."), $url, 'yes-cnx');
+        return new RunExternalService(MiniPaviCli::writeLine0("Cnx en cours. Cnx/Fin pour revenir."), $url, RunExternalService::CALL_MODE_CONNECT);
     }
 }

@@ -6,6 +6,9 @@ use MiniPavi\MiniPaviCli;
 use MiniPaviService\Controller\Response;
 
 class RunExternalService implements Response {
+
+    // Call mode: the gateway connects to the service right away, and the user comes back with Cnx/Fin
+    public const CALL_MODE_CONNECT = 'yes-cnx';
     public function __construct(
         public string $vdt,
         public string $url,
