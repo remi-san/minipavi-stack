@@ -2,9 +2,12 @@
 
 namespace MiniPaviService\Controller;
 
+use MiniPaviService\Context;
+use MiniPaviService\MiniPaviClient;
+
 interface Response {
-    public function getVdt(): ?string;
-    public function execute(array $context, string $vdt): array;
+
+    public function execute(MiniPaviClient $client, Context $context): void;
 
     public function interrupts(): bool;
 }

@@ -2,6 +2,8 @@
 
 namespace MiniPaviService\Page\Display;
 
+use MiniPaviService\MiniPaviClient;
+
 /**
  * Videotex content sent as is, e.g. a page made with a Videotex editor
  * (<background> in config/pages/index.xml). Put it first to draw over it.
@@ -13,7 +15,7 @@ final readonly class Background implements Element {
 	) {
 	}
 
-	public function getContent(): string {
+	public function getContent(MiniPaviClient $client): string {
 		return $this->vdt;
 	}
 

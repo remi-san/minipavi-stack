@@ -2,6 +2,7 @@
 
 namespace MiniPaviService\Page\Parser;
 
+use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use MiniPaviService\Page\{StaticPage, TemplatePage, Input};
 use MiniPaviService\Page\Display\Display;
@@ -17,6 +18,12 @@ use MiniPaviService\Page\Template\{Node, ElementNode, ForeachNode, IfNode, Scope
 final class PageXmlParser {
 
 	private const TYPES = array('static','template');
+
+	// client: given to the pages, to convert them to Videotex
+	public function __construct(
+		private MiniPaviClient $client,
+	) {
+	}
 
 	/*****************
 	*** Page from a file; <background> files are read from the same folder
@@ -58,7 +65,7 @@ final class PageXmlParser {
 		$nodes = $this->nodes($root,$factory,$name,$type == 'template',false,$input);
 
 		if ($type == 'template')
-			return new TemplatePage($nodes,$input);
+			return new TemplatePage($this->client,$nodes,$input);
 
 		// Static page: elements are built now, so that their errors are found now
 		try {
@@ -68,7 +75,7 @@ final class PageXmlParser {
 		} catch (TemplateException $e) {
 			throw new PageXmlException($e->getMessage(),0,$e);
 		}
-		return new StaticPage(new Display(...$elements),$input);
+		return new StaticPage($this->client,new Display(...$elements),$input);
 	}
 
 	/*****************

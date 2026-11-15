@@ -2,19 +2,16 @@
 
 namespace MiniPaviService\Controller\Response;
 
+use MiniPaviService\Context;
+use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Controller\Response;
 
 class ChangePage implements Response {
     public function __construct(public string $page) {
     }
 
-    public function getVdt(): ?string {
-        return null;
-    }
-
-    public function execute(array $context, string $vdt): array {
-        $context['route'] = $this->page;
-        return $context;
+    public function execute(MiniPaviClient $client, Context $context): void {
+        $context->route = $this->page;
     }
 
     public function interrupts(): bool {

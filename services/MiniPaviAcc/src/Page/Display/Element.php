@@ -2,6 +2,8 @@
 
 namespace MiniPaviService\Page\Display;
 
+use MiniPaviService\MiniPaviClient;
+
 /**
  * Something drawn on the screen by a Display. The screen is 40 columns x 24 rows,
  * row 0 being the status line.
@@ -9,8 +11,9 @@ namespace MiniPaviService\Page\Display;
 interface Element {
 
 	/*****************
-	*** Videotex content drawing the element
+	*** Videotex content drawing the element; client gives the Videotex helpers, and the
+	*** current request for elements depending on the user's terminal
 	******************/
 
-	public function getContent(): string;
+	public function getContent(MiniPaviClient $client): string;
 }

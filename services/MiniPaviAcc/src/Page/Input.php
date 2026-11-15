@@ -2,7 +2,7 @@
 
 namespace MiniPaviService\Page;
 
-use MiniPavi\MiniPaviCli;
+use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page\Display\Position;
 
 /**
@@ -42,9 +42,9 @@ final readonly class Input {
 	*** between the lines instead
 	******************/
 
-	public function toCommand(array $prefill = array()): array {
+	public function toCommand(MiniPaviClient $client, array $prefill = array()): array {
 		if ($this->lines == 1)
-			return MiniPaviCli::createInputTxtCmd($this->col,$this->row,$this->length,$this->validWith,$this->cursor,$this->spaceChar,'',(string)($prefill[0] ?? ''));
-		return MiniPaviCli::createInputMsgCmd($this->col,$this->row,$this->length,$this->lines,$this->validWith,$this->cursor,$this->spaceChar,$prefill);
+			return $client->createInputTxtCmd($this->col,$this->row,$this->length,$this->validWith,$this->cursor,$this->spaceChar,'',(string)($prefill[0] ?? ''));
+		return $client->createInputMsgCmd($this->col,$this->row,$this->length,$this->lines,$this->validWith,$this->cursor,$this->spaceChar,$prefill);
 	}
 }

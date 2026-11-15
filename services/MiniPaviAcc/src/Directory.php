@@ -15,13 +15,13 @@ class Directory {
     }
 
     public function count(): int {
-        return count($this->externalServices);
+        return \count($this->externalServices);
     }
 
     /**
      * @return ExternalService[] at most length services, from position offset (from 0)
      */
     public function getServices(int $offset, int $length): array {
-        return array_slice(iterator_to_array($this->externalServices), $offset, $length);
+        return \array_slice(iterator_to_array($this->externalServices), $offset, $length);
     }
 }

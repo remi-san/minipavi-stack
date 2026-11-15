@@ -2,44 +2,28 @@
 
 namespace MiniPaviService\Page;
 
-use MiniPavi\MiniPaviCli;
+use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use MiniPaviService\Page\Display\Display;
 use MiniPaviService\Page\Template\{Node, Scope, TemplateException};
 
-/**
- * Page whose content depends on data: like a StaticPage, with {{placeholders}} and
- * instructions (<foreach>, <if>) filled in from the data given to display()
- */
 final readonly class TemplatePage implements Page {
 
-	/*****************
-	*** nodes: Node[], drawn in order
-	******************/
 
 	public function __construct(
+		private MiniPaviClient $client,
 		private array $nodes,
 		private ?Input $input = null,
 	) {
 	}
 
-	/*****************
-	*** Clears the screen, then draws the template filled in with data
-	*** data: variables of the template, name => value
-	*** Throws TemplateException if the data does not fit the template
-	******************/
-
 	public function display(array $data = array()): string {
-		return MiniPaviCli::clearScreen().VDT_CUROFF.$this->toDisplay($data)->toVdt();
+		return $this->client->clearScreen().VDT_CUROFF.$this->toDisplay($data)->toVdt($this->client);
 	}
 
 	public function readInput(array $prefill = array()): ?array {
-		return $this->input?->toCommand($prefill);
+		return $this->input?->toCommand($this->client,$prefill);
 	}
-
-	/*****************
-	*** Display of the template filled in with data
-	******************/
 
 	public function toDisplay(array $data = array()): Display {
 		$scope = new Scope($data);
