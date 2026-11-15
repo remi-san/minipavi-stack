@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Directory of the local MiniPaviAcc home service (annuaire), shown by the Guide key.
+The format is documented in index.xml. This page is a template, displayed once per page
+of the directory with:
+
+  {{services}}       the services of the page (4 at most), each with code, infos and url
+  {{serviceCount}}   number of services in the whole directory
+  {{page}}           number of the page, from 1
+  {{pageCount}}      number of pages
+
+The <input> is where the code of a service is typed. The directory reacts to
+envoi (open the service), suite / retour (next / previous page), sommaire (back to
+the welcome page) and repetition (redraw).
+-->
+<page type="template">
+	<line row="1" char="top"/>
+	<text row="2" bg="blue" fill="yes"> Annuaire des Services </text>
+	<line row="3" char="bottom"/>
+
+	<foreach items="services" as="service" row="5" step="4">
+		<text fill="yes">{{service.code}}</text>
+		<text row="1" color="cyan">{{service.infos}}</text>
+		<if test="!loop.last">
+			<line row="3" char="middle" color="blue"/>
+		</if>
+	</foreach>
+
+	<text row="21" col="18" color="blue">{{serviceCount}} services</text>
+	<text row="21" col="29" color="yellow">Page {{page}}/{{pageCount}}</text>
+
+	<text row="23" bg="blue" fill="yes"> Code ....................... +</text>
+	<key row="23" col="32" color="white" bg="blue">Envoi</key>
+	<input row="23" col="7" length="23" lines="1" validwith="envoi suite retour sommaire repetition"/>
+
+	<text row="24" bg="blue" fill="yes"> Pages</text>
+	<key row="24" col="7" color="white" bg="blue">Suite</key>
+	<key row="24" col="15" color="white" bg="blue">Retour</key>
+	<text row="24" col="25" bg="blue"> ou </text>
+	<key row="24" col="29" color="white" bg="blue">Sommaire</key>
+</page>

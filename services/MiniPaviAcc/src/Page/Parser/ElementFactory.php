@@ -1,0 +1,136 @@
+<?php
+
+namespace MiniPaviService\Page\Parser;
+
+use MiniPaviService\Page\Input;
+use MiniPaviService\Page\Display\{Element, Text, Line, Key, EndKey, Background, Color, Size};
+
+/**
+ * Builds display elements and inputs from the attributes and text of the page XML
+ * format (config/pages/index.xml). Used by PageXmlParser for static pages, and by
+ * TemplatePage at display time, once placeholders are replaced.
+ * Invalid values throw a PageXmlException (or an InvalidArgumentException from the
+ * elements), without location: callers add it.
+ */
+final class ElementFactory {
+
+	// Tags of the display elements
+	public const TAGS = array('background','text','line','key','endkey');
+
+	// Keys for the validwith attribute of <input>, separated by spaces
+	private const KEYS = array(
+		'sommaire'=>MSK_SOMMAIRE, 'annulation'=>MSK_ANNULATION, 'retour'=>MSK_RETOUR,
+		'repetition'=>MSK_REPETITION, 'guide'=>MSK_GUIDE, 'correction'=>MSK_CORRECTION,
+		'suite'=>MSK_SUITE, 'envoi'=>MSK_ENVOI,
+	);
+
+	private const LINE_CHARS = array('top'=>Line::TOP, 'middle'=>Line::MIDDLE, 'bottom'=>Line::BOTTOM);
+
+	/*****************
+	*** baseDir: folder of the <background> files
+	******************/
+
+	public function __construct(
+		private string $baseDir,
+	) {
+	}
+
+	/*****************
+	*** Element for a tag of TAGS
+	*** attributes: name => value
+	*** text: content of the XML element
+	******************/
+
+	public function element(string $tag, array $attributes, string $text): Element {
+		return match ($tag) {
+			// basename(): only files from the page's folder
+			'background' => Background::fromFile($this->baseDir.'/'.basename(trim($text))),
+			'text' => new Text(
+				$text,
+				row: $this->int($attributes,'row',1),
+				col: $this->int($attributes,'col',1),
+				centered: $this->choice($attributes,'align',array('left'=>false,'center'=>true),false),
+				color: $this->color($attributes,'color') ?? Color::White,
+				bg: $this->color($attributes,'bg'),
+				size: $this->size($attributes),
+				fill: $this->choice($attributes,'fill',array('yes'=>true,'no'=>false),false),
+			),
+			'line' => new Line(
+				row: $this->int($attributes,'row',1),
+				col: $this->int($attributes,'col',1),
+				length: isset($attributes['length']) ? $this->int($attributes,'length',0) : null,
+				char: $this->lineChar($attributes),
+				color: $this->color($attributes,'color') ?? Color::White,
+			),
+			'key' => new Key(
+				$text,
+				row: $this->int($attributes,'row',1),
+				col: $this->int($attributes,'col',1),
+				color: $this->color($attributes,'color') ?? Color::Green,
+				bg: $this->color($attributes,'bg'),
+			),
+			'endkey' => new EndKey(
+				row: isset($attributes['row']) ? $this->int($attributes,'row',0) : null,
+				color: $this->color($attributes,'color') ?? Color::Green,
+			),
+			default => throw new PageXmlException('unknown element'),
+		};
+	}
+
+	public function input(array $attributes): Input {
+		$validWith = 0;
+		foreach (preg_split('/\s+/',trim($attributes['validwith'] ?? 'envoi')) as $key) {
+			if (!isset(self::KEYS[$key]))
+				throw new PageXmlException("unknown validwith key \"$key\" (".implode(', ',array_keys(self::KEYS)).')');
+			$validWith |= self::KEYS[$key];
+		}
+		return new Input(
+			row: $this->int($attributes,'row',13),
+			col: $this->int($attributes,'col',1),
+			length: isset($attributes['length']) ? $this->int($attributes,'length',0) : null,
+			lines: $this->int($attributes,'lines',2),
+			validWith: $validWith,
+		);
+	}
+
+	/*****************
+	*** Value of a number attribute, or default if absent
+	******************/
+
+	public function int(array $attributes, string $attr, int $default): int {
+		if (!isset($attributes[$attr]))
+			return $default;
+		$value = trim($attributes[$attr]);
+		if (!preg_match('/^\d+$/',$value))
+			throw new PageXmlException("$attr=\"$value\" is not a number");
+		return (int)$value;
+	}
+
+	private function choice(array $attributes, string $attr, array $values, mixed $default): mixed {
+		if (!isset($attributes[$attr]))
+			return $default;
+		$value = $attributes[$attr];
+		if (!array_key_exists($value,$values))
+			throw new PageXmlException("$attr=\"$value\" must be ".implode(' or ',array_keys($values)));
+		return $values[$value];
+	}
+
+	private function color(array $attributes, string $attr): ?Color {
+		if (!isset($attributes[$attr]))
+			return null;
+		return Color::tryFrom($attributes[$attr])
+			?? throw new PageXmlException("unknown $attr \"".$attributes[$attr].'" ('.implode(', ',array_column(Color::cases(),'value')).')');
+	}
+
+	private function size(array $attributes): ?Size {
+		if (!isset($attributes['size']))
+			return null;
+		return Size::tryFrom($attributes['size'])
+			?? throw new PageXmlException('unknown size "'.$attributes['size'].'" ('.implode(', ',array_column(Size::cases(),'value')).')');
+	}
+
+	private function lineChar(array $attributes): string {
+		$char = $attributes['char'] ?? 'middle';
+		return self::LINE_CHARS[$char] ?? $char;
+	}
+}

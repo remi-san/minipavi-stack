@@ -1,0 +1,50 @@
+<?php
+
+namespace MiniPaviService\Page;
+
+use MiniPavi\MiniPaviCli;
+use MiniPaviService\Page\Display\Position;
+
+/**
+ * Field where the user types, validated with one of the validWith keys
+ * (<input> in config/pages/index.xml)
+ */
+final readonly class Input {
+
+	public int $length;
+
+	/*****************
+	*** length: defaults to the end of the row
+	*** validWith: MSK_* constants of MiniPaviCli, combined with |
+	******************/
+
+	public function __construct(
+		public int $row,
+		public int $col = 1,
+		?int $length = null,
+		public int $lines = 1,
+		public int $validWith = MSK_ENVOI,
+		public bool $cursor = true,
+		public string $spaceChar = '.',
+	) {
+		Position::check($row,$col);
+		$this->length = $length ?? 41-$col;
+		if ($this->length < 1 || $col+$this->length-1 > Position::COLS)
+			throw new \InvalidArgumentException("Input of length $this->length from column $col goes past column ".Position::COLS);
+		if ($lines < 1 || $row+$lines-1 > Position::ROWS)
+			throw new \InvalidArgumentException("Input of $lines lines from row $row goes past row ".Position::ROWS);
+	}
+
+	/*****************
+	*** MiniPavi command reading the field, prefilled with prefill (one string per line)
+	*** A one-line field is a text input (InputTxt), where every validWith key validates;
+	*** a multi-line one is a message input (InputMsg), where Suite and Retour move
+	*** between the lines instead
+	******************/
+
+	public function toCommand(array $prefill = array()): array {
+		if ($this->lines == 1)
+			return MiniPaviCli::createInputTxtCmd($this->col,$this->row,$this->length,$this->validWith,$this->cursor,$this->spaceChar,'',(string)($prefill[0] ?? ''));
+		return MiniPaviCli::createInputMsgCmd($this->col,$this->row,$this->length,$this->lines,$this->validWith,$this->cursor,$this->spaceChar,$prefill);
+	}
+}

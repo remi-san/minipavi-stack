@@ -1,0 +1,28 @@
+Gateway: WebSocket bridge (WSConnect::linkTo) loses the first frames of servers
+that send data right after the handshake, e.g. HACKER (mntl.joher.com:2018),
+which then stays on "Veuillez patienter".
+
+The handshake response was read with fread($serverSocket, 1024): when the server
+sends its 101 response and its first frames in the same TCP packet, the frames
+within those 1024 bytes are discarded, and the rest arrives mid-frame, which
+decodeFrame() cannot parse. The headers are now read line by line, up to the
+blank line: what follows stays in the stream buffer, and stream_select() reports
+it, so it is read and decoded as usual.
+
+--- a/lib/class.WSConnect.php
++++ b/lib/class.WSConnect.php
+@@ -75,7 +75,13 @@
+ 			return -1;
+ 		}
+ 
+-		$responseHeader = fread($serverSocket, 1024);
++		// Lecture de l'en-tête de réponse seul, ligne par ligne : le serveur peut envoyer ses
++		// premières frames dans le même paquet, elles restent ainsi dans le tampon du flux
++		$responseHeader = '';
++		while (($line = fgets($serverSocket, 1024)) !== false) {
++			$responseHeader .= $line;
++			if (rtrim($line, "\r\n") === '') break;
++		}
+ 
+ 		// Demande acceptée ?
+ 
