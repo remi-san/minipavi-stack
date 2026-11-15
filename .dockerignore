@@ -1,0 +1,4 @@
+.git
+.env
+*.md
+services/MiniPaviAcc/vendor

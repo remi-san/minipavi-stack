@@ -1,0 +1,73 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "7d5e3fb786c6a98e52fa74ef1da860b3",
+    "packages": [
+        {
+            "name": "ludosevilla/minipavi-cli",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:remi-san/minipaviCli.git",
+                "reference": "fb537db0107136339545d0bb9c726bd7ca166412"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/remi-san/minipaviCli/zipball/fb537db0107136339545d0bb9c726bd7ca166412",
+                "reference": "fb537db0107136339545d0bb9c726bd7ca166412",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.3"
+            },
+            "default-branch": true,
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MiniPavi\\": "src"
+                },
+                "files": [
+                    "lib/consts.php"
+                ]
+            },
+            "archive": {
+                "exclude": [
+                    "/doc",
+                    "/examples"
+                ]
+            },
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Jean-arthur Silve",
+                    "email": "contact@minipavi.fr"
+                }
+            ],
+            "description": "SDK for MiniPavi, Minitel to HTTP platform",
+            "homepage": "https://www.minipavi.fr/",
+            "keywords": [
+                "minitel"
+            ],
+            "support": {
+                "source": "https://github.com/remi-san/minipaviCli/tree/main"
+            },
+            "time": "2026-11-15T14:08:16+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {
+        "ludosevilla/minipavi-cli": 20
+    },
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": [],
+    "platform-dev": [],
+    "plugin-api-version": "2.6.0"
+}

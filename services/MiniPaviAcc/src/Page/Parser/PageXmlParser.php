@@ -1,0 +1,158 @@
+<?php
+
+namespace MiniPaviService\Page\Parser;
+
+use MiniPaviService\Page;
+use MiniPaviService\Page\{StaticPage, TemplatePage, Input};
+use MiniPaviService\Page\Display\Display;
+use MiniPaviService\Page\Template\{Node, ElementNode, ForeachNode, IfNode, Scope, TemplateException};
+
+/**
+ * Reads a page XML file (root element <page>, format documented in config/pages/index.xml)
+ * into a Page, whose type is given by the type attribute of <page>: a StaticPage for
+ * type="static", a TemplatePage, with {{placeholders}} and instructions (<foreach>,
+ * <if>), for type="template". Anything unknown or invalid throws a PageXmlException
+ * giving the file and line.
+ */
+final class PageXmlParser {
+
+	private const TYPES = array('static','template');
+
+	/*****************
+	*** Page from a file; <background> files are read from the same folder
+	******************/
+
+	public function parseFile(string $file): Page {
+		$xml = @file_get_contents($file);
+		if ($xml === false)
+			throw new PageXmlException("$file: file not found");
+		return $this->parse($xml,dirname($file),basename($file));
+	}
+
+	/*****************
+	*** Page from XML content
+	*** baseDir: folder of the <background> files
+	*** name: shown in error messages
+	******************/
+
+	public function parse(string $xml, string $baseDir, string $name = 'page'): Page {
+		$previous = libxml_use_internal_errors(true);
+		libxml_clear_errors();
+		$root = simplexml_load_string($xml,null,LIBXML_NOCDATA);
+		$errors = libxml_get_errors();
+		libxml_clear_errors();
+		libxml_use_internal_errors($previous);
+
+		if ($root === false) {
+			$error = $errors[0] ?? null;
+			throw new PageXmlException($error ? "$name line $error->line: ".trim($error->message) : "$name: invalid XML");
+		}
+		if ($root->getName() != 'page')
+			throw new PageXmlException("$name: root element must be <page>, not <".$root->getName().'>');
+		$type = trim((string)$root['type']);
+		if (!in_array($type,self::TYPES))
+			throw new PageXmlException("$name: <page>: ".($type === '' ? 'type is missing' : "type=\"$type\" is unknown").' (type="'.implode('" or type="',self::TYPES).'")');
+
+		$factory = new ElementFactory($baseDir);
+		$input = null;
+		$nodes = $this->nodes($root,$factory,$name,$type == 'template',false,$input);
+
+		if ($type == 'template')
+			return new TemplatePage($nodes,$input);
+
+		// Static page: elements are built now, so that their errors are found now
+		try {
+			$elements = array();
+			foreach ($nodes as $node)
+				array_push($elements,...$node->elements(new Scope()));
+		} catch (TemplateException $e) {
+			throw new PageXmlException($e->getMessage(),0,$e);
+		}
+		return new StaticPage(new Display(...$elements),$input);
+	}
+
+	/*****************
+	*** Nodes for the children of an XML element
+	*** template: page of type="template", the only one with placeholders and instructions
+	*** inLoop: inside a <foreach>
+	*** input: set to the <input> of the page, found at its top level only
+	******************/
+
+	/** @return Node[] */
+	private function nodes(\SimpleXMLElement $parent, ElementFactory $factory, string $name, bool $template, bool $inLoop, ?Input &$input): array {
+		$nodes = array();
+		foreach ($parent->children() as $tag=>$elem) {
+			$at = $name.' line '.dom_import_simplexml($elem)->getLineNo();
+			$attributes = array();
+			foreach ($elem->attributes() as $attr=>$value)
+				$attributes[$attr] = (string)$value;
+			$hasPlaceholder = (bool)preg_match(Scope::PLACEHOLDER,implode("\n",$attributes)."\n".(string)$elem);
+
+			switch ($tag) {
+				case 'input':
+					$input = $this->check($at,$tag,function () use ($parent,$input,$hasPlaceholder,$factory,$attributes) {
+						if ($parent->getName() != 'page')
+							throw new PageXmlException('only at the top level of the page');
+						if ($input !== null)
+							throw new PageXmlException('only one <input> per page');
+						if ($hasPlaceholder)
+							throw new PageXmlException('no {{placeholders}} in <input>');
+						return $factory->input($attributes);
+					});
+					break;
+
+				case 'foreach':
+					[$row,$step] = $this->check($at,$tag,function () use ($attributes,$factory,$inLoop,$template) {
+						if (!$template)
+							throw new PageXmlException('only in a page of type="template"');
+						foreach (array('items','as') as $required)
+							if (trim($attributes[$required] ?? '') === '')
+								throw new PageXmlException("$required is missing");
+						if (!preg_match('/^[A-Za-z_]\w*$/',$attributes['as']) || $attributes['as'] == 'loop')
+							throw new PageXmlException("as=\"{$attributes['as']}\" must be a variable name, other than loop");
+						// Absolute outside of any <foreach>, relative to the enclosing item inside
+						return array($factory->int($attributes,'row',$inLoop ? 0 : 1),$factory->int($attributes,'step',1));
+					});
+					$children = $this->nodes($elem,$factory,$name,$template,true,$input);
+					$nodes[] = new ForeachNode(trim($attributes['items']),$attributes['as'],$row,$step,$children,$at);
+					break;
+
+				case 'if':
+					$test = trim($attributes['test'] ?? '');
+					$this->check($at,$tag,function () use ($test,$template) {
+						if (!$template)
+							throw new PageXmlException('only in a page of type="template"');
+						if ($test === '' || $test === '!')
+							throw new PageXmlException('test is missing');
+					});
+					$children = $this->nodes($elem,$factory,$name,$template,$inLoop,$input);
+					$nodes[] = new IfNode(ltrim($test,'!'),$test[0] == '!',$children,$at);
+					break;
+
+				default:
+					$this->check($at,$tag,function () use ($tag,$inLoop,$template,$hasPlaceholder) {
+						if (!in_array($tag,ElementFactory::TAGS))
+							throw new PageXmlException('unknown element');
+						if ($tag == 'endkey' && $inLoop)
+							throw new PageXmlException('not inside <foreach>');
+						if ($hasPlaceholder && !$template)
+							throw new PageXmlException('{{placeholders}} only in a page of type="template"');
+					});
+					$nodes[] = new ElementNode($factory,$tag,$attributes,(string)$elem,$at);
+			}
+		}
+		return $nodes;
+	}
+
+	/*****************
+	*** Result of check(), with the location added to its error message
+	******************/
+
+	private function check(string $at, string $tag, callable $check): mixed {
+		try {
+			return $check();
+		} catch (PageXmlException|\InvalidArgumentException $e) {
+			throw new PageXmlException("$at: <$tag>: ".$e->getMessage(),0,$e);
+		}
+	}
+}

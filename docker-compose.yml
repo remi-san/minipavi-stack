@@ -1,0 +1,116 @@
+# MiniPavi stack, for local use.
+#
+#   cp .env.example .env
+#   docker compose up -d --build                      # gateway, emulator, WebMedia, services
+#   docker compose --profile asterisk up -d --build   # + Asterisk softmodem (long first build)
+#
+# Then open the emulator at http://localhost:8081/
+
+x-build: &build
+  context: .
+  args:
+    MINIPAVI_VERSION: ${MINIPAVI_VERSION:-1.6.1}
+
+services:
+  minipavi:
+    build: { <<: *build, target: gateway }
+    restart: unless-stopped
+    ports:
+      - "${WS_PORT:-8182}:8182"          # WebSocket (emulator, minitel clients)
+      - "${TELNET_PORT:-8180}:8180"      # raw TCP "telnet" access
+      - "${VISUWEB_PORT:-8080}:8080"     # VisuWeb admin + WebMedia API
+    environment:
+      MINIPAVI_CONNECT_KEY: ${MINIPAVI_CONNECT_KEY:-LocalKey1234}
+      MINIPAVI_HOST: localhost
+      MINIPAVI_HTTP_USER: ${VISUWEB_USER:-minipavi}
+      MINIPAVI_HTTP_PASSWORD: ${VISUWEB_PASSWORD:-minipavi}
+      MINIPAVI_VISU_KEY: ${MINIPAVI_VISU_KEY:-LocalVisu1234}
+      MINIPAVI_DEFAULT_URL: ${MINIPAVI_DEFAULT_URL:-http://services/MiniPaviAcc/}
+      MINIPAVI_EXTCALL_URL: http://services/EXTcall/
+      MINIPAVI_VIEWER_URL: http://localhost:${EMULATOR_PORT:-8081}/
+      MINIPAVI_VERBOSE: ${MINIPAVI_VERBOSE:-1}
+      # Outgoing calls through Asterisk (asterisk profile only)
+      AMI_PASSWORD: ${AMI_PASSWORD:-}
+      SIP_SERVER: ${SIP_SERVER:-}
+    volumes:
+      - minipavi-logs:/opt/minipavi/logs
+      - minipavi-stats:/opt/minipavi/stats
+      - minipavi-recordings:/opt/minipavi/recordings
+    depends_on: [services]
+
+  emulator:
+    build: { <<: *build, target: emulator }
+    restart: unless-stopped
+    ports:
+      - "${EMULATOR_PORT:-8081}:80"
+    environment:
+      GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
+      WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
+
+  webmedia:
+    build: { <<: *build, target: webmedia }
+    restart: unless-stopped
+    ports:
+      - "${WEBMEDIA_PORT:-8082}:80"
+    environment:
+      WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
+
+  # MiniPaviAcc + EXTcall, called by the gateway at http://services/...
+  # Opened in a browser (http://localhost:8083/MiniPaviAcc/), a service redirects to
+  # the local emulator, which loads it through the gateway.
+  services:
+    build: { <<: *build, target: services }
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SERVICES_PORT:-8083}:80"
+    volumes:
+      # MiniPaviAcc is served from this folder only (public/ at /MiniPaviAcc;
+      # src/, config/, vendor/ beside it), editable without rebuilding
+      - ./services/MiniPaviAcc:/var/www/MiniPaviAcc:ro
+    environment:
+      GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
+      EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
+    depends_on:
+      composer: { condition: service_completed_successfully }
+
+  # Installs MiniPaviAcc's Composer packages into services/MiniPaviAcc/vendor/,
+  # then exits. Runs on every "up"; a no-op once vendor/ matches composer.lock.
+  composer:
+    image: composer:2.8
+    working_dir: /app
+    volumes:
+      - ./services/MiniPaviAcc:/app
+    # Files owned by you rather than root on Linux hosts (no effect on Docker Desktop)
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    command: install --no-dev --no-interaction --no-progress
+
+  asterisk:
+    profiles: [asterisk]
+    build:
+      <<: *build
+      target: asterisk
+      args:
+        MINIPAVI_VERSION: ${MINIPAVI_VERSION:-1.6.1}
+        ASTERISK_VERSION: ${ASTERISK_VERSION:-22}
+    restart: unless-stopped
+    ports:
+      - "5060:5060/udp"
+      - "${RTP_START:-10000}-${RTP_END:-10050}:${RTP_START:-10000}-${RTP_END:-10050}/udp"
+    environment:
+      MINIPAVI_HOST: minipavi
+      AMI_PASSWORD: ${AMI_PASSWORD:-}
+      MINITEL_SIP_PASSWORD: ${MINITEL_SIP_PASSWORD:-}
+      ASTERISK_EXTERNAL_ADDRESS: ${ASTERISK_EXTERNAL_ADDRESS:-}
+      RTP_START: ${RTP_START:-10000}
+      RTP_END: ${RTP_END:-10050}
+      SIP_SERVER: ${SIP_SERVER:-}
+      SIP_USERNAME: ${SIP_USERNAME:-}
+      SIP_PASSWORD: ${SIP_PASSWORD:-}
+    depends_on: [minipavi]
+
+volumes:
+  minipavi-logs:
+  minipavi-stats:
+  minipavi-recordings:
