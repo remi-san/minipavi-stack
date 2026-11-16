@@ -8,6 +8,7 @@ use MiniPaviService\Controller\Response;
 use MiniPaviAcc\Directory;
 use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
+use MiniPaviService\Vdt\Protocol;
 use MiniPaviService\Vdt\VdtHelper;
 
 final class DirectoryController extends AbstractController {
@@ -90,14 +91,14 @@ final class DirectoryController extends AbstractController {
     }
 
     private function display(int $page): Response {
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.$this->page->display(self::pageData($this->directory, $page));
+        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.$this->page->display(self::pageData($this->directory, $page));
 
         return $this->askInput($page, $vdt);
     }
 
     // Sends vdt, then reads the code of a service, staying on the page
     private function askInput(int $page, string $vdt = ''): Response {
-        return Response::readInput($vdt, $this->page->readInput(), parameters: ['page' => $page]);
+        return Response::readInput($vdt, $this->page->inputCommand(), parameters: ['page' => $page]);
     }
 
     private static function getPageIndex(Request $request): int {
