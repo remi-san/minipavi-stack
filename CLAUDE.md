@@ -3,7 +3,7 @@
 ## What this project is
 
 The main part of this repository is **the framework in `framework/`**: a PHP 8.2 library
-(namespace `MiniPaviService`, package `minipavi-stack/framework`) for writing Minitel services
+(namespace `MiniPaviService`, package `remi-san/minipavi-service`) for writing Minitel services
 behind a MiniPavi gateway. It provides XML pages and templates, controllers, routing, the user
 context, and Videotex (`.vdt`) handling. Its README (`framework/README.md`) documents the API
 and the page XML format. Keep the README up to date when behaviour or the XML format changes.
