@@ -49,11 +49,11 @@ final class ArticleController extends AbstractController {
     }
 
     protected function onInit(Request $request): Response {
-        return $this->display(0);
+        return $this->display($request, 0);
     }
 
     protected function onDisplay(Request $request): Response {
-        return $this->display(self::getPageIndex($request));
+        return $this->display($request, self::getPageIndex($request));
     }
 
     protected function onInitInput(Request $request): Response {
@@ -64,7 +64,7 @@ final class ArticleController extends AbstractController {
         $pageIndex = self::getPageIndex($request);
 
         if ($request->functionKey() === FunctionKey::Refresh) {
-            return $this->display($pageIndex);
+            return $this->display($request, $pageIndex);
         }
 
         if ($request->functionKey() === FunctionKey::Summary) {
@@ -73,7 +73,7 @@ final class ArticleController extends AbstractController {
 
         if ($request->functionKey() === FunctionKey::Next || $request->functionKey() === FunctionKey::Send) {
             if ($pageIndex+1 < count($this->pages)) {
-                return $this->display($pageIndex+1);
+                return $this->display($request, $pageIndex+1);
             }
 
             return $this->askInput($pageIndex, VdtHelper::writeLine0('Dernière page'));
@@ -81,7 +81,7 @@ final class ArticleController extends AbstractController {
 
         if ($request->functionKey() === FunctionKey::Previous) {
             if ($pageIndex > 0) {
-                return $this->display($pageIndex-1);
+                return $this->display($request, $pageIndex-1);
             }
 
             return $this->askInput($pageIndex, VdtHelper::writeLine0('Première page'));
@@ -90,8 +90,8 @@ final class ArticleController extends AbstractController {
         return $this->askInput($pageIndex);
     }
 
-    private function display(int $pageIndex): Response {
-        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.$this->page->display($this->pageData($pageIndex));
+    private function display(Request $request, int $pageIndex): Response {
+        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.$this->page->display($request->terminal(), $this->pageData($pageIndex));
 
         return $this->askInput($pageIndex, $vdt);
     }

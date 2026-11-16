@@ -21,7 +21,7 @@ const GAMES = 'games';
 $config = dirname(__DIR__).'/config';
 
 $client = new MiniPaviClient();
-$pageParser = new PageXmlParser($client);
+$pageParser = new PageXmlParser();
 $articleParser = new ArticleXmlParser("$config/pages", ArticleController::WIDTH, ArticleController::LINES_PER_PAGE);
 
 $router = new Router();
