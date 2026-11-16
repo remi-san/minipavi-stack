@@ -186,6 +186,22 @@ docker compose --profile asterisk up -d --build
 - SIP and RTP use UDP ports 5060 and 10000–10050. On Docker Desktop (macOS/Windows), UDP
   NAT can garble modem audio. A Linux host is the most reliable choice for calls.
 
+## Tools
+
+`tool/vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
+x columns and y rows (negative: left, up). It needs PHP 8.2, on the host or in a container:
+
+```sh
+tool/vdt-offset --preview background.vdt 8 -2   # the screen as text, before and after
+tool/vdt-offset background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
+docker run --rm -v "$PWD":/app -w /app composer:2.8 php tool/vdt-offset background.vdt 8 -2 moved.vdt
+```
+
+The page is played on a simulated screen rather than having its positions patched, as text
+also flows from cell to cell: characters pushed off the screen are dropped instead of
+wrapping onto the next row, and the cursor is positioned again, with the current attributes,
+where needed. Row 0 (the status line) is not moved.
+
 ## Useful commands
 
 ```sh
