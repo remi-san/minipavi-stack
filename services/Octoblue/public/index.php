@@ -1,5 +1,7 @@
 <?php
 
+use DI\ContainerBuilder;
+use MiniPaviService\ErrorLogLogger;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Router;
@@ -8,6 +10,10 @@ use MiniPaviService\ServiceRunner;
 use Octoblue\Article\Parser\ArticleXmlParser;
 use Octoblue\Controller\ArticleController;
 use Octoblue\Controller\MenuController;
+
+use function DI\create;
+use function DI\factory;
+use function DI\get;
 
 // Only this public/ folder is served by Apache, the rest is in the parent folder
 require __DIR__.'/../vendor/autoload.php';
@@ -20,38 +26,44 @@ const GAMES = 'games';
 
 $config = dirname(__DIR__).'/config';
 
-$client = new MiniPaviClient();
-$pageParser = new PageXmlParser();
-$articleParser = new ArticleXmlParser("$config/pages", ArticleController::WIDTH, ArticleController::LINES_PER_PAGE);
+// Controllers are lazy: the router gets proxies, and a controller is only built, and its pages
+// parsed, when its route runs (PHP 8.4's native lazy objects)
+$definitions = [
+	ArticleXmlParser::class => create()->constructor("$config/pages", ArticleController::WIDTH, ArticleController::LINES_PER_PAGE),
 
-$router = new Router();
-$router->addRoute(
-	HOME,
-	new MenuController(
-		$pageParser->parseFile("$config/pages/home.xml"),
+	'page.home' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/home.xml"),
+	'page.games' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/games.xml"),
+	'page.article' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/article.xml"),
+
+	'controller.'.HOME => create(MenuController::class)->constructor(
+		get('page.home'),
 		['1' => 'about', '2' => GAMES, '3' => 'team', '4' => 'news', '5' => 'follow'],
-	)
-);
-$router->addRoute(
-	GAMES,
-	new MenuController(
-		$pageParser->parseFile("$config/pages/games.xml"),
+	)->lazy(),
+	'controller.'.GAMES => create(MenuController::class)->constructor(
+		get('page.games'),
 		['1' => 'twin-pine-falls', '2' => 'la-caverne-aux-mille-et-un-genies', '3' => 'alien-wipeout'],
 		HOME,
-	)
-);
+	)->lazy(),
+];
+$router = create()
+	->method('addRoute', HOME, get('controller.'.HOME))
+	->method('addRoute', GAMES, get('controller.'.GAMES))
+	->method('setDefaultRoute', HOME);
 
 // Each article is a screen, whose route is its file name
-$articlePage = $pageParser->parseFile("$config/pages/article.xml");
 foreach (glob("$config/articles/*.xml") as $file) {
-	$router->addRoute(
-		basename($file, '.xml'),
-		new ArticleController(
-			$articlePage,
-			$articleParser->parseFile($file)
-		)
-	);
+	$route = basename($file, '.xml');
+	$definitions["article.$route"] = factory([ArticleXmlParser::class, 'parseFile'])->parameter('file', $file);
+	$definitions["controller.$route"] = create(ArticleController::class)
+		->constructor(get('page.article'), get("article.$route"))
+		->lazy();
+	$router->method('addRoute', $route, get("controller.$route"));
 }
-$router->setDefaultRoute(HOME);
+$definitions[Router::class] = $router;
 
-(new ServiceRunner(new Service($client, $router)))->run();
+$container = (new ContainerBuilder())->addDefinitions($definitions)->build();
+
+// Errors and connections go to PHP's error log (docker compose logs services)
+$logger = new ErrorLogLogger();
+
+(new ServiceRunner(new Service(new MiniPaviClient(), $container->get(Router::class), $logger), logger: $logger))->run();
