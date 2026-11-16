@@ -12,13 +12,7 @@ use MiniPavi\MiniPaviCli;
  */
 final class MiniPaviClient
 {
-    // Function keys, and the codes of fctn() for connections
-    public const KEY_REFRESH = 'REPETITION';
-    public const KEY_GUIDE = 'GUIDE';
-    public const KEY_SEND = 'ENVOI';
-    public const KEY_NEXT = 'SUITE';
-    public const KEY_PREVIOUS = 'RETOUR';
-    public const KEY_SUMMARY = 'SOMMAIRE';
+    // Codes of fctn() for connections (function keys: see FunctionKey)
     public const FCTN_CONNECT = 'CNX';
     public const FCTN_DIRECT_CONNECT = 'DIRECTCNX';
     public const FCTN_DISCONNECT = 'FIN';

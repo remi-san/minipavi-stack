@@ -6,7 +6,7 @@ use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviAcc\Directory;
-use MiniPaviService\MiniPaviClient;
+use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
 
@@ -53,15 +53,15 @@ final class DirectoryController extends AbstractController {
     protected function onReadInput(Request $request): Response {
         $page = self::getPageIndex($request);
 
-        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->functionKey() === FunctionKey::Refresh) {
             return $this->display(0);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
+        if ($request->functionKey() === FunctionKey::Summary) {
             return Response::goTo(IndexController::NAME);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_NEXT) {
+        if ($request->functionKey() === FunctionKey::Next) {
             if (self::SERVICES_PER_PAGE*($page+1) < $this->directory->count()) {
                 return $this->display($page+1);
             }
@@ -69,14 +69,14 @@ final class DirectoryController extends AbstractController {
             return $this->askInput($page, VdtHelper::writeLine0('Dernière page'));
         }
 
-        if ($request->key() == MiniPaviClient::KEY_PREVIOUS) {
+        if ($request->functionKey() === FunctionKey::Previous) {
             if ($page > 0) {
                 return $this->display($page-1);
             }
             return $this->askInput($page, VdtHelper::writeLine0('Première page'));
         }
 
-        if ($request->key() == MiniPaviClient::KEY_SEND) {
+        if ($request->functionKey() === FunctionKey::Send) {
             $service = $this->directory->getService(trim($request->content()[0] ?? ''));
 
             if ($service === null) {
