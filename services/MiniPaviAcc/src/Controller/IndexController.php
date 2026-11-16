@@ -6,7 +6,7 @@ use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviAcc\Directory;
-use MiniPaviService\MiniPaviClient;
+use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
 
@@ -36,11 +36,11 @@ final class IndexController extends AbstractController {
 
     protected function onReadInput(Request $request): Response {
 
-        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->functionKey() === FunctionKey::Refresh) {
             return $this->onDisplay($request);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_GUIDE) {
+        if ($request->functionKey() === FunctionKey::Guide) {
             return Response::goTo(DirectoryController::NAME);
         }
 

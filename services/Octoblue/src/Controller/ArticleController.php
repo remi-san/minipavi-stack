@@ -5,7 +5,7 @@ namespace Octoblue\Controller;
 use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\MiniPaviClient;
+use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
 use MiniPaviService\Vdt\VdtHelper;
@@ -62,15 +62,15 @@ final class ArticleController extends AbstractController {
     protected function onReadInput(Request $request): Response {
         $pageIndex = self::getPageIndex($request);
 
-        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->functionKey() === FunctionKey::Refresh) {
             return $this->display($pageIndex);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
+        if ($request->functionKey() === FunctionKey::Summary) {
             return Response::goTo($this->article->parent);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_NEXT || $request->key() == MiniPaviClient::KEY_SEND) {
+        if ($request->functionKey() === FunctionKey::Next || $request->functionKey() === FunctionKey::Send) {
             if ($pageIndex+1 < count($this->pages)) {
                 return $this->display($pageIndex+1);
             }
@@ -78,7 +78,7 @@ final class ArticleController extends AbstractController {
             return $this->askInput($pageIndex, VdtHelper::writeLine0('Dernière page'));
         }
 
-        if ($request->key() == MiniPaviClient::KEY_PREVIOUS) {
+        if ($request->functionKey() === FunctionKey::Previous) {
             if ($pageIndex > 0) {
                 return $this->display($pageIndex-1);
             }
