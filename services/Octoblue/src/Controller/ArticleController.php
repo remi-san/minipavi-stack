@@ -2,11 +2,9 @@
 
 namespace Octoblue\Controller;
 
-use MiniPaviService\Controller;
+use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Controller\Response\ChangePage;
-use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
@@ -16,7 +14,7 @@ use MiniPaviService\Vdt\VdtHelper;
  * Text screen: an article, shown one page at a time in the template config/pages/article.xml.
  * Suite (or Envoi) and Retour change page, Sommaire goes back to the article's parent.
  */
-final class ArticleController implements Controller {
+final class ArticleController extends AbstractController {
 
     // Text area of config/pages/article.xml: from column 2, rows 6 to 21
     public const COL = 2;
@@ -49,48 +47,27 @@ final class ArticleController implements Controller {
         ];
     }
 
-    public function run(Request $request): Response {
-        switch ($request->state()) {
-            case self::STATE_INIT:
-                return $this->init();
-            case self::STATE_DISPLAY:
-                return $this->display(self::getPageIndex($request));
-            case self::STATE_INIT_INPUT:
-                return $this->initInput(self::getPageIndex($request));
-            case self::STATE_READ_INPUT:
-                return $this->readInput($request, self::getPageIndex($request));
-            default:
-                throw new \RuntimeException('Invalid State');
-        }
-    }
-
-    private function init(): Response {
+    protected function onInit(Request $request): Response {
         return $this->display(0);
     }
 
-    private function display(int $pageIndex): Response {
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display($this->pageData($pageIndex));
-
-        return $this->initInput($pageIndex, $vdt);
+    protected function onDisplay(Request $request): Response {
+        return $this->display(self::getPageIndex($request));
     }
 
-    private function initInput(int $pageIndex, ?string $vdt = null): Response {
-        return new RunCommand(
-            self::STATE_READ_INPUT,
-            self::getParameters($pageIndex),
-            $vdt ?? '',
-            $this->page->readInput()
-        );
+    protected function onInitInput(Request $request): Response {
+        return $this->askInput(self::getPageIndex($request));
     }
 
-    private function readInput(Request $request, int $pageIndex): Response {
+    protected function onReadInput(Request $request): Response {
+        $pageIndex = self::getPageIndex($request);
 
         if ($request->key() == MiniPaviClient::KEY_REFRESH) {
             return $this->display($pageIndex);
         }
 
         if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
-            return new ChangePage(self::STATE_INIT, [], $this->article->parent);
+            return Response::goTo($this->article->parent);
         }
 
         if ($request->key() == MiniPaviClient::KEY_NEXT || $request->key() == MiniPaviClient::KEY_SEND) {
@@ -98,7 +75,7 @@ final class ArticleController implements Controller {
                 return $this->display($pageIndex+1);
             }
 
-            return $this->initInput($pageIndex, VdtHelper::writeLine0('Dernière page'));
+            return $this->askInput($pageIndex, VdtHelper::writeLine0('Dernière page'));
         }
 
         if ($request->key() == MiniPaviClient::KEY_PREVIOUS) {
@@ -106,17 +83,24 @@ final class ArticleController implements Controller {
                 return $this->display($pageIndex-1);
             }
 
-            return $this->initInput($pageIndex, VdtHelper::writeLine0('Première page'));
+            return $this->askInput($pageIndex, VdtHelper::writeLine0('Première page'));
         }
 
-        return $this->initInput($pageIndex);
+        return $this->askInput($pageIndex);
+    }
+
+    private function display(int $pageIndex): Response {
+        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display($this->pageData($pageIndex));
+
+        return $this->askInput($pageIndex, $vdt);
+    }
+
+    // Sends vdt, then reads the next key, staying on the page
+    private function askInput(int $pageIndex, string $vdt = ''): Response {
+        return Response::readInput($vdt, $this->page->readInput(), parameters: ['page' => $pageIndex]);
     }
 
     private static function getPageIndex(Request $request): int {
         return (int)($request->parameter('page') ?? 0);
-    }
-
-    private static function getParameters(int $pageIndex): array {
-        return ['page' => $pageIndex];
     }
 }

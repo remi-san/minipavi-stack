@@ -2,11 +2,9 @@
 
 namespace Octoblue\Controller;
 
-use MiniPaviService\Controller;
+use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Controller\Response\ChangePage;
-use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
@@ -15,7 +13,7 @@ use MiniPaviService\Vdt\VdtHelper;
  * Menu screen: a static page listing numbered choices, and an input where the user types
  * one of them, then Envoi. Sommaire goes back to the parent menu, if any.
  */
-final class MenuController implements Controller {
+final class MenuController extends AbstractController {
 
     /**
      * @param array<string, string> $choices route to open for each choice the user can type
@@ -28,62 +26,48 @@ final class MenuController implements Controller {
     ) {
     }
 
-    public function run(Request $request): Response {
-        switch ($request->state()) {
-            case self::STATE_INIT:
-            case self::STATE_DISPLAY:
-                return $this->display();
-            case self::STATE_INIT_INPUT:
-                return $this->initInput();
-            case self::STATE_READ_INPUT:
-                return $this->readInput($request);
-            default:
-                throw new \RuntimeException('Invalid State');
-        }
-    }
-
-    private function display(): Response {
+    protected function onDisplay(Request $request): Response {
         $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display();
 
-        return $this->initInput($vdt);
+        return $this->askInput($vdt);
     }
 
-    private function initInput(?string $vdt = null): Response {
-        return new RunCommand(
-            self::STATE_READ_INPUT,
-            [],
-            $vdt ?? '',
-            $this->page->readInput()
-        );
+    protected function onInitInput(Request $request): Response {
+        return $this->askInput();
     }
 
-    private function readInput(Request $request): Response {
+    protected function onReadInput(Request $request): Response {
 
         if ($request->key() == MiniPaviClient::KEY_REFRESH) {
-            return $this->display();
+            return $this->onDisplay($request);
         }
 
         if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
             if ($this->parent === null) {
-                return $this->display();
+                return $this->onDisplay($request);
             }
-            return new ChangePage(self::STATE_INIT, [], $this->parent);
+            return Response::goTo($this->parent);
         }
 
         if ($request->key() == MiniPaviClient::KEY_SEND) {
             $choice = trim($request->contentAsString());
 
             if ($choice === '') {
-                return $this->initInput(VdtHelper::writeLine0('Tapez un numéro puis Envoi'));
+                return $this->askInput(VdtHelper::writeLine0('Tapez un numéro puis Envoi'));
             }
 
             if (!isset($this->choices[$choice])) {
-                return $this->initInput(VdtHelper::writeLine0('Choix inconnu'));
+                return $this->askInput(VdtHelper::writeLine0('Choix inconnu'));
             }
 
-            return new ChangePage(self::STATE_INIT, [], $this->choices[$choice]);
+            return Response::goTo($this->choices[$choice]);
         }
 
-        return $this->initInput();
+        return $this->askInput();
+    }
+
+    // Sends vdt, then reads the number of a choice
+    private function askInput(string $vdt = ''): Response {
+        return Response::readInput($vdt, $this->page->readInput());
     }
 }
