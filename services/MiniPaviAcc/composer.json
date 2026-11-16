@@ -8,7 +8,7 @@
     ],
     "require": {
         "php": ">=8.4",
-        "minipavi-stack/framework": "*@dev",
+        "remi-san/minipavi-service": "*@dev",
         "php-di/php-di": "^7.1"
     },
     "autoload": {
