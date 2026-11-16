@@ -5,7 +5,7 @@ namespace Octoblue\Controller;
 use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\MiniPaviClient;
+use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
 
@@ -38,18 +38,18 @@ final class MenuController extends AbstractController {
 
     protected function onReadInput(Request $request): Response {
 
-        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->functionKey() === FunctionKey::Refresh) {
             return $this->onDisplay($request);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
+        if ($request->functionKey() === FunctionKey::Summary) {
             if ($this->parent === null) {
                 return $this->onDisplay($request);
             }
             return Response::goTo($this->parent);
         }
 
-        if ($request->key() == MiniPaviClient::KEY_SEND) {
+        if ($request->functionKey() === FunctionKey::Send) {
             $choice = trim($request->contentAsString());
 
             if ($choice === '') {
