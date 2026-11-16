@@ -197,10 +197,12 @@ tool/vdt-offset background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the stand
 docker run --rm -v "$PWD":/app -w /app composer:2.8 php tool/vdt-offset background.vdt 8 -2 moved.vdt
 ```
 
-The page is played on a simulated screen rather than having its positions patched, as text
-also flows from cell to cell: characters pushed off the screen are dropped instead of
-wrapping onto the next row, and the cursor is positioned again, with the current attributes,
-where needed. Row 0 (the status line) is not moved.
+It uses the framework's `MiniPaviService\Vdt` classes, which also draw the `<image>` elements
+of pages (see [`framework/README.md`](framework/README.md#videotex-content)): the page is
+played on a simulated screen rather than having its positions patched, as text also flows
+from cell to cell. Characters pushed off the screen are dropped instead of wrapping onto the
+next row, and the cursor is positioned again, with the current attributes, where needed.
+Row 0 (the status line) is not moved.
 
 ## Useful commands
 
