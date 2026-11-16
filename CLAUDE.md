@@ -79,8 +79,13 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. Framework issues 
 - **Syntax**: `php -l` on every changed file
   (`git diff --name-only main -- '*.php' | xargs -n1 php -l`).
 - **Style**: `composer cs` from `framework/`.
-- **Tests and static analysis**: once they exist (issue #17), run them from `framework/`
-  (`composer test`, `composer analyse`), and add tests for the fixed behaviour.
+- **Tests and static analysis**: from `framework/`, `composer test` (PHPUnit, `tests/`) and
+  `composer analyse` (PHPStan, level 6, no baseline). Add or update tests for the changed
+  behaviour. A fix starts with a test that fails without it. CI runs `cs`, `analyse` and
+  `test` on PHP 8.2–8.4 (`.github/workflows/framework.yml`); the PR must be green.
+- **Videotex output**: `tests/Vdt` compares `offset()` with golden files. After an intended
+  change to the bytes written, regenerate them with `UPDATE_GOLDEN=1 composer test`, and
+  explain the change in the commit.
 - **In the stack**: for anything that changes what a service shows or how it reacts, run
   `docker compose up -d --build services`. Then open <http://localhost:8081/> (MiniPaviAcc,
   code `myservice` for MyService) and go through the affected screens. Check
