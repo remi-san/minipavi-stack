@@ -101,10 +101,9 @@ fails loudly until the controllers are re-synced.
 
 The framework requires MiniPaviCli from Packagist as `ludosevilla/minipavi-cli`, the official
 package ([ludosevilla/minipaviCli](https://github.com/ludosevilla/minipaviCli)): `^1.1.1`,
-with `composer.lock` pinning the release. Its `VDT_*`, `PRO_*` and `MSK_*` constants are
-defined in `MiniPaviCli.php` itself, so the framework's `bootstrap.php` loads that file as
-soon as the autoloader is required, rather than when the class is first used. To move to the
-latest 1.x release:
+with `composer.lock` pinning the release. The framework doesn't use its global `VDT_*`,
+`PRO_*` and `MSK_*` constants, which are only defined once `MiniPaviCli` is loaded: it has its
+own (`Vdt\Videotex`, `Vdt\Protocol`, `FunctionKey`). To move to the latest 1.x release:
 
 ```sh
 docker compose run --rm composer update
