@@ -52,9 +52,9 @@ whole `services/MiniPaviAcc/` folder (config, PHP code and `vendor/`) is mounted
 container, so changes show up on the next connection (or press *Répétition* in the emulator).
 No rebuild is needed.
 
-If either file is missing or is not valid XML, the Minitel shows "Service d'accueil
-indisponible", and `docker compose logs services` gives the reason, e.g. the line of an XML
-error. Fix it and press *Répétition*.
+If either file is missing or is not valid XML, the screens using it show "Erreur ! Sommaire
+pour revenir" on line 0, and `docker compose logs services` gives the reason, e.g. the line of
+an XML error. Fix it and press *Sommaire*.
 
 ```xml
 <page type="static">
@@ -203,8 +203,9 @@ service only does that when `EMULATOR_URL` is not set, as on such a server).
    It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework
    copied into `vendor/`: the server needs neither Composer nor this repository.
 
-2. **Server requirements:** PHP-FPM 8.2 or later with the `mbstring` and `xml` extensions
-   (e.g. `apt install php8.2-fpm php8.2-mbstring php8.2-xml`), and a DNS record for
+2. **Server requirements:** PHP-FPM 8.4 or later with the `mbstring` and `xml` extensions
+   (e.g. `apt install php8.4-fpm php8.4-mbstring php8.4-xml`): the services' controllers are
+   lazy objects, a PHP 8.4 feature. And a DNS record for
    `minitel.octoblue.com` pointing to the server.
 
 3. **Install** the release in its own folder, and point `current` at it:

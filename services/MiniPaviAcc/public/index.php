@@ -1,14 +1,20 @@
 <?php
 
+use DI\ContainerBuilder;
 use MiniPaviAcc\Controller\DirectoryController;
 use MiniPaviAcc\Controller\IndexController;
 use MiniPaviAcc\Directory;
 use MiniPaviAcc\Directory\Parser\ServicesXmlParser;
+use MiniPaviService\ErrorLogLogger;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Router;
 use MiniPaviService\Service;
 use MiniPaviService\ServiceRunner;
+
+use function DI\create;
+use function DI\factory;
+use function DI\get;
 
 // minipavi-stack: seul ce dossier public/ est servi par Apache, le reste est dans le dossier parent
 require __DIR__.'/../vendor/autoload.php';
@@ -16,30 +22,31 @@ require __DIR__.'/../vendor/autoload.php';
 error_reporting(E_ERROR);
 ini_set('display_errors',0);
 
-$client = new MiniPaviClient();
-$pageParser = new PageXmlParser();
+$config = dirname(__DIR__).'/config';
 
-$directory = new Directory(
-	(new ServicesXmlParser())
-		->parseFile(
-			dirname(__DIR__).'/config/services.xml'
-		)
-	);
-$router = new Router();
-$router->addRoute(
-	IndexController::NAME,
-	new IndexController(
-		$pageParser->parseFile(dirname(__DIR__).'/config/pages/index.xml'),
-		$directory
-	)
-);
-$router->addRoute(
-	DirectoryController::NAME,
-	new DirectoryController(
-		$pageParser->parseFile(dirname(__DIR__).'/config/pages/directory.xml'),
-		$directory
-	)
-);
-$router->setDefaultRoute(IndexController::NAME);
+// Controllers are lazy: the router gets proxies, and a controller is only built, and its page
+// parsed, when its route runs (PHP 8.4's native lazy objects); the directory is read once
+$container = (new ContainerBuilder())->addDefinitions([
+	'services' => factory([ServicesXmlParser::class, 'parseFile'])->parameter('file', "$config/services.xml"),
+	Directory::class => create()->constructor(get('services')),
 
-(new ServiceRunner(new Service($client, $router)))->run();
+	'page.index' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/index.xml"),
+	'page.directory' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/directory.xml"),
+
+	'controller.'.IndexController::NAME => create(IndexController::class)
+		->constructor(get('page.index'), get(Directory::class))
+		->lazy(),
+	'controller.'.DirectoryController::NAME => create(DirectoryController::class)
+		->constructor(get('page.directory'), get(Directory::class))
+		->lazy(),
+
+	Router::class => create()
+		->method('addRoute', IndexController::NAME, get('controller.'.IndexController::NAME))
+		->method('addRoute', DirectoryController::NAME, get('controller.'.DirectoryController::NAME))
+		->method('setDefaultRoute', IndexController::NAME),
+])->build();
+
+// Errors and connections go to PHP's error log (docker compose logs services)
+$logger = new ErrorLogLogger();
+
+(new ServiceRunner(new Service(new MiniPaviClient(), $container->get(Router::class), $logger), logger: $logger))->run();
