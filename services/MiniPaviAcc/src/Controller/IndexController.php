@@ -8,6 +8,8 @@ use MiniPaviService\Controller\Response;
 use MiniPaviAcc\Directory;
 use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
+use MiniPaviService\Vdt\Protocol;
+use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\VdtHelper;
 
 final class IndexController extends AbstractController {
@@ -21,7 +23,7 @@ final class IndexController extends AbstractController {
     }
 
     protected function onDisplay(Request $request): Response {
-        $vdt =PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.VDT_RESET_DRCS.$this->page->display();
+        $vdt =Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.Videotex::RESET_CHARSETS.$this->page->display();
 
         if ($request->terminal()->typeSocket() == 'other') {
             $vdt.=VdtHelper::writeLine0("Connexion de ".$request->terminal()->remoteAddr());
