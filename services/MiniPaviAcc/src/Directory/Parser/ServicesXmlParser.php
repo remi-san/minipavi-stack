@@ -1,8 +1,8 @@
 <?php
 
-namespace MiniPaviService\Directory\Parser;
+namespace MiniPaviAcc\Directory\Parser;
 
-use MiniPaviService\Directory\{ExternalService, ServiceList};
+use MiniPaviAcc\Directory\{ExternalService, ServiceList};
 
 /**
  * Reads a services XML file (root element <services>, format of config/services.xml)

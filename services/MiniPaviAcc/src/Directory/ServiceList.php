@@ -1,6 +1,6 @@
 <?php
 
-namespace MiniPaviService\Directory;
+namespace MiniPaviAcc\Directory;
 
 /**
  * Services listed by the home page, in the order of the directory

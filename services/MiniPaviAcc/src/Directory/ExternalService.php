@@ -1,6 +1,6 @@
 <?php
 
-namespace MiniPaviService\Directory;
+namespace MiniPaviAcc\Directory;
 
 /**
  * Service reachable from the home page by typing its code (<service> in config/services.xml)

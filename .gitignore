@@ -1,2 +1,2 @@
 .env
-services/MiniPaviAcc/vendor/
+services/*/vendor/

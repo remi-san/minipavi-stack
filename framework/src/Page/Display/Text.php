@@ -5,7 +5,7 @@ namespace MiniPaviService\Page\Display;
 use MiniPaviService\MiniPaviClient;
 
 /**
- * Text at a position, or centered on its row (<text> in config/pages/index.xml)
+ * Text at a position, or centered on its row (<text> in the page XML format)
  */
 final readonly class Text implements Element {
 
@@ -28,13 +28,22 @@ final readonly class Text implements Element {
 
 	public function getContent(MiniPaviClient $client): string {
 		$attr = ($this->size?->vdt() ?? '').($this->bg?->background() ?? '').$this->color->text();
+		// Characters of double width take two columns each
+		$charWidth = $this->size?->width() ?? 1;
+		if ($this->centered) {
+			// First column of the text, with as many columns on its left as on its right (one
+			// more on the right when they can't be equal). MiniPaviCli::writeCentered counts one
+			// column per character, and starts one column too far left when the width is even
+			$width = mb_strlen($this->text)*$charWidth;
+			$col = $width >= 40 ? 1 : intdiv(40-$width,2)+1;
+		}
 		if ($this->centered && $this->fill) {
-			// Starts at column 1 and pads with spaces up to where writeCentered would
-			// write: the background color only applies from a space onwards
-			$pad = max(0,(int)ceil((40-mb_strlen($this->text))/2)-1);
+			// Starts at column 1 and pads with spaces up to the text (the spaces having the
+			// text's width): the background color only applies from a space onwards
+			$pad = intdiv($col-1,$charWidth);
 			$vdt = $client->setPos(1,$this->row).$attr.str_repeat(' ',$pad).$client->toG2($this->text);
 		} elseif ($this->centered) {
-			$vdt = $client->writeCentered($this->row,$this->text,$attr);
+			$vdt = $client->setPos($col,$this->row).$attr.$client->toG2($this->text);
 		} else {
 			$vdt = $client->setPos($this->col,$this->row).$attr.$client->toG2($this->text);
 		}

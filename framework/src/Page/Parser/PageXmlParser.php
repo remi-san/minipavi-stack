@@ -9,7 +9,7 @@ use MiniPaviService\Page\Display\Display;
 use MiniPaviService\Page\Template\{Node, ElementNode, ForeachNode, IfNode, Scope, TemplateException};
 
 /**
- * Reads a page XML file (root element <page>, format documented in config/pages/index.xml)
+ * Reads a page XML file (root element <page>, format documented in the framework's README.md)
  * into a Page, whose type is given by the type attribute of <page>: a StaticPage for
  * type="static", a TemplatePage, with {{placeholders}} and instructions (<foreach>,
  * <if>), for type="template". Anything unknown or invalid throws a PageXmlException

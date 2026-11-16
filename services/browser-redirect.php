@@ -4,7 +4,7 @@
 // redirect them to the minipavi.fr emulator and gateway, which cannot reach this
 // machine. Redirects to the local emulator, which loads the requested EXTcall page
 // through the local gateway, under the address the gateway reaches this container at.
-// MiniPaviAcc does the same in its public/index.php.
+// MiniPaviAcc does the same in its src/ServiceRunner.php.
 
 $serviceUrl = 'http://'.(getenv('SERVICES_INTERNAL_HOST') ?: 'services').$_SERVER['REQUEST_URI'];
 $gw = rtrim(getenv('GATEWAY_URL') ?: 'ws://localhost:8182/','/').'/?url='.urlencode($serviceUrl);

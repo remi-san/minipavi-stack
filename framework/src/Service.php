@@ -17,7 +17,7 @@ final class Service {
 		if ($this->client->fctn() == Controller::FCTN_CONNECT || $this->client->fctn() == Controller::FCTN_DIRECT_CONNECT) {
 			$context = new Context();
 			$this->client->clearContent();
-			trigger_error("[MiniPaviAcc] CNX");
+			trigger_error("[MiniPaviService] CNX");
 		} else {
 			$context = Context::unserialize($this->client->context());		// Récupération du contexte utilisateur
 		}
@@ -25,7 +25,7 @@ final class Service {
 		$context->route ??= $this->router->defaultRoute();
 
 		if ($this->client->fctn() == Controller::FCTN_DISCONNECT) {
-				trigger_error("[MiniPaviAcc] DECO");
+				trigger_error("[MiniPaviService] DECO");
 				return;
 		}
 

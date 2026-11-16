@@ -5,7 +5,7 @@ namespace MiniPaviService\Page\Display;
 use MiniPaviService\MiniPaviClient;
 
 /**
- * Horizontal line made of a repeated character (<line> in config/pages/index.xml)
+ * Horizontal line made of a repeated character (<line> in the page XML format)
  */
 final readonly class Line implements Element {
 

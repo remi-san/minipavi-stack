@@ -4,41 +4,32 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7d5e3fb786c6a98e52fa74ef1da860b3",
+    "content-hash": "ecca7d2bc77d0cbf8d461981e6cfe35c",
     "packages": [
         {
             "name": "ludosevilla/minipavi-cli",
-            "version": "dev-main",
+            "version": "1.1.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:remi-san/minipaviCli.git",
-                "reference": "fb537db0107136339545d0bb9c726bd7ca166412"
+                "url": "https://github.com/ludosevilla/minipaviCli.git",
+                "reference": "3614d8abb3a529f8958f70b1d9416ff85a84f080"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/remi-san/minipaviCli/zipball/fb537db0107136339545d0bb9c726bd7ca166412",
-                "reference": "fb537db0107136339545d0bb9c726bd7ca166412",
+                "url": "https://api.github.com/repos/ludosevilla/minipaviCli/zipball/3614d8abb3a529f8958f70b1d9416ff85a84f080",
+                "reference": "3614d8abb3a529f8958f70b1d9416ff85a84f080",
                 "shasum": ""
             },
             "require": {
                 "php": ">=7.3"
             },
-            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "MiniPavi\\": "src"
-                },
-                "files": [
-                    "lib/consts.php"
-                ]
+                    "MiniPavi\\": ""
+                }
             },
-            "archive": {
-                "exclude": [
-                    "/doc",
-                    "/examples"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "GPL-2.0-or-later"
             ],
@@ -54,20 +45,52 @@
                 "minitel"
             ],
             "support": {
-                "source": "https://github.com/remi-san/minipaviCli/tree/main"
+                "issues": "https://github.com/ludosevilla/minipaviCli/issues",
+                "source": "https://github.com/ludosevilla/minipaviCli/tree/1.1.1"
             },
-            "time": "2026-11-15T14:08:16+00:00"
+            "time": "2026-01-25T13:39:34+00:00"
+        },
+        {
+            "name": "minipavi-stack/framework",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../../framework",
+                "reference": "7af58c2a2af49c9a24dc6230e52c4c42d9e4aa9d"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
+                "ludosevilla/minipavi-cli": "^1.1.1",
+                "php": ">=8.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MiniPaviService\\": "src/"
+                },
+                "files": [
+                    "bootstrap.php"
+                ]
+            },
+            "license": [
+                "GPL-3.0-or-later"
+            ],
+            "description": "Framework for Minitel services on MiniPavi: XML pages and templates, controllers, routing",
+            "transport-options": {
+                "relative": true
+            }
         }
     ],
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "ludosevilla/minipavi-cli": 20
+        "minipavi-stack/framework": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,
-    "platform": [],
-    "platform-dev": [],
+    "platform": {},
+    "platform-dev": {},
     "plugin-api-version": "2.6.0"
 }

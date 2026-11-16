@@ -6,7 +6,7 @@ use MiniPaviService\MiniPaviClient;
 
 /**
  * "Connexion/fin" hint, telling how to come back to this screen (<endkey> in
- * config/pages/index.xml). ESP32/Minimit adapters need "[Maj] +" before the key:
+ * the page XML format). ESP32/Minimit adapters need "[Maj] +" before the key:
  * shown on row 23 for them, on row 24 otherwise.
  */
 final readonly class EndKey implements Element {
