@@ -5,7 +5,7 @@ namespace Octoblue\Controller;
 use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\FunctionKey;
+use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
 use MiniPaviService\Vdt\Protocol;
