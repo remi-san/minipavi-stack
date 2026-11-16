@@ -3,6 +3,7 @@
 namespace MiniPaviAcc\Controller;
 
 use MiniPaviService\Controller;
+use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\RunCommand;
@@ -10,6 +11,7 @@ use MiniPaviService\Controller\Response\RunExternalService;
 use MiniPaviAcc\Directory;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
+use MiniPaviService\Vdt\VdtHelper;
 
 final class DirectoryController implements Controller {
 
@@ -23,26 +25,8 @@ final class DirectoryController implements Controller {
     public function __construct(
         private MiniPaviClient $client,
         private Page $page,
-        private Directory $directory,
-        private int $pageIndex = 0,
-        private string $state = self::STATE_INIT,
+        private Directory $directory
     ) {
-    }
-
-    public function setState(string $state): void {
-        $this->state = $state;
-    }
-
-    public function state(): string {
-        return $this->state;
-    }
-
-    public function setData(array $data): void {
-        $this->pageIndex = (int)($data['page'] ?? 0);
-    }
-
-    public function data(): array {
-        return ['page' => $this->pageIndex];
     }
 
     /**
@@ -58,85 +42,103 @@ final class DirectoryController implements Controller {
         ];
     }
 
-    public function run(): Response {
-        switch ($this->state) {
+    public function run(Request $request): Response {
+        switch ($request->state()) {
             case self::STATE_INIT:
-                return $this->init();
+                return $this->init($request);
             case self::STATE_DISPLAY:
-                return $this->display();
+                return $this->display($request);
             case self::STATE_INIT_INPUT:
-                return $this->initInput();
+                return $this->initInput($request);
             case self::STATE_READ_INPUT:
-                return $this->readInput();
+                return $this->readInput($request);
             default:
                 throw new \RuntimeException('Invalid State');
         }
     }
 
-    private function init(): Response {
-        $this->pageIndex = 0;
-
-        return $this->display();
+    private function init(Request $request): Response {
+        return $this->display($request, 0);
     }
 
-    private function display(): Response {
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.$this->page->display(self::pageData($this->directory, $this->pageIndex));
+    private function display(Request $request, ?int $page = null): Response {
+        $currentPage = $page ?? self::getPageIndex($request);
+        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.
+            $this->page->display(
+                self::pageData(
+                    $this->directory,
+                    $currentPage
+                )
+            );
 
-        return $this->initInput($vdt);
+        return $this->initInput($request, $vdt, $currentPage);
     }
 
-    private function initInput(?string $vdt = null): Response {
-        $this->state = self::STATE_READ_INPUT;
-
+    private function initInput(Request $request, ?string $vdt = null, ?int $page = null): Response {
         return new RunCommand(
+            self::STATE_READ_INPUT,
+            self::getParameters($page ?? self::getPageIndex($request)),
             $vdt ?? '',
             $this->page->readInput()
         );
     }
 
-    private function readInput(): Response {
+    private function readInput(Request $request): Response {
+        $page = self::getPageIndex($request);
 
-        if ($this->client->fctn() == self::KEY_REFRESH) {
-            return $this->init();
+        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
+            return $this->init($request);
         }
 
-        if ($this->client->fctn() == self::KEY_SUMMARY) {
-            $this->state = self::STATE_INIT;
-            return new ChangePage(IndexController::NAME);
+        if ($this->client->fctn() == MiniPaviClient::KEY_SUMMARY) {
+            return new ChangePage(
+                self::STATE_INIT,
+                [],
+                IndexController::NAME
+            );
         }
 
-        if ($this->client->fctn() == self::KEY_NEXT) {
-            if (self::SERVICES_PER_PAGE*($this->pageIndex+1) < $this->directory->count()) {
-                $this->pageIndex++;
-                return $this->display();
+        if ($this->client->fctn() == MiniPaviClient::KEY_NEXT) {
+            if (self::SERVICES_PER_PAGE*($page+1) < $this->directory->count()) {
+                return $this->display($request, $page+1);
             }
 
-            $this->state = self::STATE_INIT_INPUT;
-            return $this->initInput($this->client->writeLine0('Dernière page'));
+            return $this->initInput($request, VdtHelper::writeLine0('Dernière page'));
         }
 
-        if ($this->client->fctn() == self::KEY_PREVIOUS) {
-            if ($this->pageIndex > 0) {
-                $this->pageIndex--;
-                return $this->display();
+        if ($this->client->fctn() == MiniPaviClient::KEY_PREVIOUS) {
+            if ($page > 0) {
+                return $this->display($request, $page-1);
             }
-
-            $this->state = self::STATE_INIT_INPUT;
-            return $this->initInput($this->client->writeLine0('Première page'));
+            return $this->initInput($request, VdtHelper::writeLine0('Première page'));
         }
 
-        if ($this->client->fctn() == self::KEY_SEND) {
+        if ($this->client->fctn() == MiniPaviClient::KEY_SEND) {
             $service = $this->directory->getService(trim($this->client->content()[0] ?? ''));
 
             if ($service === null) {
-                $this->state = self::STATE_INIT_INPUT;
-                return $this->initInput($this->client->writeLine0("Service inexistant"));
+                return $this->initInput($request, VdtHelper::writeLine0("Service inexistant"));
             }
 
-            $this->state = self::STATE_INIT;
-            return new RunExternalService($this->client->writeLine0("Cnx en cours. Cnx/Fin pour revenir."), $service->url, RunExternalService::CALL_MODE_CONNECT);
+            return new RunExternalService(
+                self::STATE_INIT,
+                [],
+                VdtHelper::writeLine0("Cnx en cours. Cnx/Fin pour revenir."),
+                $service->url,
+                RunExternalService::CALL_MODE_CONNECT
+            );
         }
 
-        return $this->initInput();
+        return $this->initInput($request);
+    }
+
+    private static function getPageIndex(Request $request): int {
+        return (int) ($request->parameter('page') ?? 0);
+    }
+
+    private static function getParameters(int $page): array {
+        return [
+            'page' => $page
+        ];
     }
 }

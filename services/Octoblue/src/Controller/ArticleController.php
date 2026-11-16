@@ -3,12 +3,14 @@
 namespace Octoblue\Controller;
 
 use MiniPaviService\Controller;
+use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
+use MiniPaviService\Vdt\VdtHelper;
 
 /**
  * Text screen: an article, shown one page at a time in the template config/pages/article.xml.
@@ -28,26 +30,8 @@ final class ArticleController implements Controller {
         private MiniPaviClient $client,
         private Page $page,
         private Article $article,
-        private int $pageIndex = 0,
-        private string $state = self::STATE_INIT,
     ) {
         $this->pages = (new Layout(self::COL, self::WIDTH, self::LINES_PER_PAGE))->pages($article);
-    }
-
-    public function setState(string $state): void {
-        $this->state = $state;
-    }
-
-    public function state(): string {
-        return $this->state;
-    }
-
-    public function setData(array $data): void {
-        $this->pageIndex = (int)($data['page'] ?? 0);
-    }
-
-    public function data(): array {
-        return ['page' => $this->pageIndex];
     }
 
     /**
@@ -66,71 +50,74 @@ final class ArticleController implements Controller {
         ];
     }
 
-    public function run(): Response {
-        switch ($this->state) {
+    public function run(Request $request): Response {
+        switch ($request->state()) {
             case self::STATE_INIT:
                 return $this->init();
             case self::STATE_DISPLAY:
-                return $this->display();
+                return $this->display(self::getPageIndex($request));
             case self::STATE_INIT_INPUT:
-                return $this->initInput();
+                return $this->initInput(self::getPageIndex($request));
             case self::STATE_READ_INPUT:
-                return $this->readInput();
+                return $this->readInput(self::getPageIndex($request));
             default:
                 throw new \RuntimeException('Invalid State');
         }
     }
 
     private function init(): Response {
-        $this->pageIndex = 0;
-
-        return $this->display();
+        return $this->display(0);
     }
 
-    private function display(): Response {
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display($this->pageData($this->pageIndex));
+    private function display(int $pageIndex): Response {
+        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display($this->pageData($pageIndex));
 
-        return $this->initInput($vdt);
+        return $this->initInput($pageIndex, $vdt);
     }
 
-    private function initInput(?string $vdt = null): Response {
-        $this->state = self::STATE_READ_INPUT;
-
+    private function initInput(int $pageIndex, ?string $vdt = null): Response {
         return new RunCommand(
+            self::STATE_READ_INPUT,
+            self::getParameters($pageIndex),
             $vdt ?? '',
             $this->page->readInput()
         );
     }
 
-    private function readInput(): Response {
+    private function readInput(int $pageIndex): Response {
 
-        if ($this->client->fctn() == self::KEY_REFRESH) {
-            return $this->display();
+        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
+            return $this->display($pageIndex);
         }
 
-        if ($this->client->fctn() == self::KEY_SUMMARY) {
-            $this->state = self::STATE_INIT;
-            return new ChangePage($this->article->parent);
+        if ($this->client->fctn() == MiniPaviClient::KEY_SUMMARY) {
+            return new ChangePage(self::STATE_INIT, [], $this->article->parent);
         }
 
-        if ($this->client->fctn() == self::KEY_NEXT || $this->client->fctn() == self::KEY_SEND) {
-            if ($this->pageIndex+1 < count($this->pages)) {
-                $this->pageIndex++;
-                return $this->display();
+        if ($this->client->fctn() == MiniPaviClient::KEY_NEXT || $this->client->fctn() == MiniPaviClient::KEY_SEND) {
+            if ($pageIndex+1 < count($this->pages)) {
+                return $this->display($pageIndex+1);
             }
 
-            return $this->initInput($this->client->writeLine0('Dernière page'));
+            return $this->initInput($pageIndex, VdtHelper::writeLine0('Dernière page'));
         }
 
-        if ($this->client->fctn() == self::KEY_PREVIOUS) {
-            if ($this->pageIndex > 0) {
-                $this->pageIndex--;
-                return $this->display();
+        if ($this->client->fctn() == MiniPaviClient::KEY_PREVIOUS) {
+            if ($pageIndex > 0) {
+                return $this->display($pageIndex-1);
             }
 
-            return $this->initInput($this->client->writeLine0('Première page'));
+            return $this->initInput($pageIndex, VdtHelper::writeLine0('Première page'));
         }
 
-        return $this->initInput();
+        return $this->initInput($pageIndex);
+    }
+
+    private static function getPageIndex(Request $request): int {
+        return (int)($request->parameter('page') ?? 0);
+    }
+
+    private static function getParameters(int $pageIndex): array {
+        return ['page' => $pageIndex];
     }
 }

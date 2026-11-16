@@ -3,11 +3,13 @@
 namespace Octoblue\Controller;
 
 use MiniPaviService\Controller;
+use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
+use MiniPaviService\Vdt\VdtHelper;
 
 /**
  * Menu screen: a static page listing numbered choices, and an input where the user types
@@ -24,27 +26,11 @@ final class MenuController implements Controller {
         private Page $page,
         private array $choices,
         private ?string $parent = null,
-        private string $state = self::STATE_INIT,
     ) {
     }
 
-    public function setState(string $state): void {
-        $this->state = $state;
-    }
-
-    public function state(): string {
-        return $this->state;
-    }
-
-    public function setData(array $data): void {
-    }
-
-    public function data(): array {
-        return [];
-    }
-
-    public function run(): Response {
-        switch ($this->state) {
+    public function run(Request $request): Response {
+        switch ($request->state()) {
             case self::STATE_INIT:
             case self::STATE_DISPLAY:
                 return $this->display();
@@ -64,9 +50,9 @@ final class MenuController implements Controller {
     }
 
     private function initInput(?string $vdt = null): Response {
-        $this->state = self::STATE_READ_INPUT;
-
         return new RunCommand(
+            self::STATE_READ_INPUT,
+            [],
             $vdt ?? '',
             $this->page->readInput()
         );
@@ -74,31 +60,29 @@ final class MenuController implements Controller {
 
     private function readInput(): Response {
 
-        if ($this->client->fctn() == self::KEY_REFRESH) {
+        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
             return $this->display();
         }
 
-        if ($this->client->fctn() == self::KEY_SUMMARY) {
+        if ($this->client->fctn() == MiniPaviClient::KEY_SUMMARY) {
             if ($this->parent === null) {
                 return $this->display();
             }
-            $this->state = self::STATE_INIT;
-            return new ChangePage($this->parent);
+            return new ChangePage(self::STATE_INIT, [], $this->parent);
         }
 
-        if ($this->client->fctn() == self::KEY_SEND) {
+        if ($this->client->fctn() == MiniPaviClient::KEY_SEND) {
             $choice = trim($this->client->contentAsString());
 
             if ($choice === '') {
-                return $this->initInput($this->client->writeLine0('Tapez un numéro puis Envoi'));
+                return $this->initInput(VdtHelper::writeLine0('Tapez un numéro puis Envoi'));
             }
 
             if (!isset($this->choices[$choice])) {
-                return $this->initInput($this->client->writeLine0('Choix inconnu'));
+                return $this->initInput(VdtHelper::writeLine0('Choix inconnu'));
             }
 
-            $this->state = self::STATE_INIT;
-            return new ChangePage($this->choices[$choice]);
+            return new ChangePage(self::STATE_INIT, [], $this->choices[$choice]);
         }
 
         return $this->initInput();
