@@ -1,12 +1,12 @@
 <?php
 
 use DI\ContainerBuilder;
-use MiniPaviService\ErrorLogLogger;
-use MiniPaviService\MiniPaviClient;
+use MiniPaviService\Core\Router;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Gateway\MiniPaviClient;
+use MiniPaviService\Http\ServiceRunner;
+use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Page\Parser\PageXmlParser;
-use MiniPaviService\Router;
-use MiniPaviService\Service;
-use MiniPaviService\ServiceRunner;
 use Octoblue\Article\Parser\ArticleXmlParser;
 use Octoblue\Controller\ArticleController;
 use Octoblue\Controller\MenuController;
