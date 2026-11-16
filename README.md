@@ -88,7 +88,7 @@ MiniPaviAcc is built on the framework in [`framework/`](framework/README.md) (na
 | `config/pages/directory.xml` | this repo: directory page shown by the *Guide* key (`type="template"`), filled in with 4 services per page, `{{serviceCount}}`, `{{page}}` and `{{pageCount}}` |
 | `config/services.xml` | this repo: services listed by the *Guide* key (directory) |
 | `composer.json`, `composer.lock` | this repo: the framework, as a `path` repository (`../../framework`) |
-| `vendor/` | installed by Composer, not committed; `vendor/minipavi-stack/framework` links to `framework/` |
+| `vendor/` | installed by Composer, not committed; `vendor/remi-san/minipavi-service` links to `framework/` |
 
 `docker compose up` first runs a one-shot `composer` service that runs `composer install` in
 this folder, so `vendor/` appears locally and is what the container uses. The framework is
