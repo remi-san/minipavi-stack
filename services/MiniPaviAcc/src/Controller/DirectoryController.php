@@ -2,26 +2,23 @@
 
 namespace MiniPaviAcc\Controller;
 
-use MiniPaviService\Controller;
+use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Controller\Response\ChangePage;
-use MiniPaviService\Controller\Response\RunCommand;
-use MiniPaviService\Controller\Response\RunExternalService;
 use MiniPaviAcc\Directory;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
 
-final class DirectoryController implements Controller {
+final class DirectoryController extends AbstractController {
 
     public const NAME = 'directory';
 
     // Number of services per page of the directory
     public const SERVICES_PER_PAGE = 4;
 
-    // state, pageIndex: where the previous request left the controller (PHP forgets everything
-    // between two requests of the gateway, so the caller keeps them in the user context)
+    // The page of the directory shown is kept in the parameters (PHP forgets everything
+    // between two requests of the gateway, so the context keeps them)
     public function __construct(
         private Page $page,
         private Directory $directory
@@ -41,103 +38,69 @@ final class DirectoryController implements Controller {
         ];
     }
 
-    public function run(Request $request): Response {
-        switch ($request->state()) {
-            case self::STATE_INIT:
-                return $this->init($request);
-            case self::STATE_DISPLAY:
-                return $this->display($request);
-            case self::STATE_INIT_INPUT:
-                return $this->initInput($request);
-            case self::STATE_READ_INPUT:
-                return $this->readInput($request);
-            default:
-                throw new \RuntimeException('Invalid State');
-        }
+    protected function onInit(Request $request): Response {
+        return $this->display(0);
     }
 
-    private function init(Request $request): Response {
-        return $this->display($request, 0);
+    protected function onDisplay(Request $request): Response {
+        return $this->display(self::getPageIndex($request));
     }
 
-    private function display(Request $request, ?int $page = null): Response {
-        $currentPage = $page ?? self::getPageIndex($request);
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.
-            $this->page->display(
-                self::pageData(
-                    $this->directory,
-                    $currentPage
-                )
-            );
-
-        return $this->initInput($request, $vdt, $currentPage);
+    protected function onInitInput(Request $request): Response {
+        return $this->askInput(self::getPageIndex($request));
     }
 
-    private function initInput(Request $request, ?string $vdt = null, ?int $page = null): Response {
-        return new RunCommand(
-            self::STATE_READ_INPUT,
-            self::getParameters($page ?? self::getPageIndex($request)),
-            $vdt ?? '',
-            $this->page->readInput()
-        );
-    }
-
-    private function readInput(Request $request): Response {
+    protected function onReadInput(Request $request): Response {
         $page = self::getPageIndex($request);
 
         if ($request->key() == MiniPaviClient::KEY_REFRESH) {
-            return $this->init($request);
+            return $this->display(0);
         }
 
         if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
-            return new ChangePage(
-                self::STATE_INIT,
-                [],
-                IndexController::NAME
-            );
+            return Response::goTo(IndexController::NAME);
         }
 
         if ($request->key() == MiniPaviClient::KEY_NEXT) {
             if (self::SERVICES_PER_PAGE*($page+1) < $this->directory->count()) {
-                return $this->display($request, $page+1);
+                return $this->display($page+1);
             }
 
-            return $this->initInput($request, VdtHelper::writeLine0('Dernière page'));
+            return $this->askInput($page, VdtHelper::writeLine0('Dernière page'));
         }
 
         if ($request->key() == MiniPaviClient::KEY_PREVIOUS) {
             if ($page > 0) {
-                return $this->display($request, $page-1);
+                return $this->display($page-1);
             }
-            return $this->initInput($request, VdtHelper::writeLine0('Première page'));
+            return $this->askInput($page, VdtHelper::writeLine0('Première page'));
         }
 
         if ($request->key() == MiniPaviClient::KEY_SEND) {
             $service = $this->directory->getService(trim($request->content()[0] ?? ''));
 
             if ($service === null) {
-                return $this->initInput($request, VdtHelper::writeLine0("Service inexistant"));
+                return $this->askInput($page, VdtHelper::writeLine0("Service inexistant"));
             }
 
-            return new RunExternalService(
-                self::STATE_INIT,
-                [],
-                VdtHelper::writeLine0("Cnx en cours. Cnx/Fin pour revenir."),
-                $service->url,
-                RunExternalService::CALL_MODE_CONNECT
-            );
+            return Response::connectTo($service->url, VdtHelper::writeLine0("Cnx en cours. Cnx/Fin pour revenir."));
         }
 
-        return $this->initInput($request);
+        return $this->askInput($page);
+    }
+
+    private function display(int $page): Response {
+        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.$this->page->display(self::pageData($this->directory, $page));
+
+        return $this->askInput($page, $vdt);
+    }
+
+    // Sends vdt, then reads the code of a service, staying on the page
+    private function askInput(int $page, string $vdt = ''): Response {
+        return Response::readInput($vdt, $this->page->readInput(), parameters: ['page' => $page]);
     }
 
     private static function getPageIndex(Request $request): int {
         return (int) ($request->parameter('page') ?? 0);
-    }
-
-    private static function getParameters(int $page): array {
-        return [
-            'page' => $page
-        ];
     }
 }
