@@ -8,6 +8,7 @@ use MiniPaviService\Controller\Response;
 use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
+use MiniPaviService\Vdt\Protocol;
 use MiniPaviService\Vdt\VdtHelper;
 
 /**
@@ -90,7 +91,7 @@ final class ArticleController extends AbstractController {
     }
 
     private function display(int $pageIndex): Response {
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display($this->pageData($pageIndex));
+        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.$this->page->display($this->pageData($pageIndex));
 
         return $this->askInput($pageIndex, $vdt);
     }
