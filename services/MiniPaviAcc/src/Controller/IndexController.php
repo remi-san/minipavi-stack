@@ -69,6 +69,6 @@ final class IndexController extends AbstractController {
 
     // Sends vdt, then reads a service code or URL, the field showing what was typed
     private function askInput(Request $request, string $vdt = ''): Response {
-        return Response::readInput($vdt, $this->page->readInput($request->content()));
+        return Response::readInput($vdt, $this->page->inputCommand($request->content()));
     }
 }
