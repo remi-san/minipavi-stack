@@ -7,7 +7,9 @@
         { "type": "path", "url": "../../framework" }
     ],
     "require": {
-        "minipavi-stack/framework": "*@dev"
+        "php": ">=8.4",
+        "minipavi-stack/framework": "*@dev",
+        "php-di/php-di": "^7.1"
     },
     "autoload": {
         "psr-4": { "MiniPaviAcc\\": "src/" }
