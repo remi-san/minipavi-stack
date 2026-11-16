@@ -1,12 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MiniPaviService\Controller\Response;
 
 use MiniPaviService\Context;
-use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Controller\Response;
+use MiniPaviService\MiniPaviClient;
 
-class RunExternalService implements Response {
+readonly class RunExternalService implements Response
+{
     use ResponseTrait;
 
     public const CALL_MODE_CONNECT = 'yes-cnx';
@@ -16,16 +19,18 @@ class RunExternalService implements Response {
         array $parameters,
         public string $vdt,
         public string $url,
-        public string $callMode
+        public string $callMode,
     ) {
         $this->init($state, $parameters);
     }
 
-    public function execute(MiniPaviClient $client, Context $context): void {
+    public function execute(MiniPaviClient $client, Context $context): void
+    {
         $client->send($this->vdt, $this->url, $context, true, null, $this->callMode);
     }
 
-    public function interrupts(): bool {
+    public function interrupts(): bool
+    {
         return true;
     }
 }

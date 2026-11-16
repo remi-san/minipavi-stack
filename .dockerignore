@@ -3,3 +3,4 @@
 *.md
 services/*/vendor
 dist
+framework/vendor
