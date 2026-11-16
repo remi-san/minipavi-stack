@@ -3,7 +3,7 @@
 namespace MiniPaviService\Page\Display;
 
 /**
- * Character sizes, named as in config/pages/index.xml (size="double-height")
+ * Character sizes, named as in the page XML format (size="double-height")
  */
 enum Size: string {
 	case Normal = 'normal';
@@ -21,6 +21,17 @@ enum Size: string {
 			self::DoubleHeight => VDT_SZDBLH,
 			self::DoubleWidth => VDT_SZDBLW,
 			self::Double => VDT_SZDBLHW,
+		};
+	}
+
+	/*****************
+	*** Number of columns taken by a character of this size
+	******************/
+
+	public function width(): int {
+		return match ($this) {
+			self::DoubleWidth, self::Double => 2,
+			default => 1,
 		};
 	}
 }

@@ -1,0 +1,96 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "e15eee7783963a61429305bb00034173",
+    "packages": [
+        {
+            "name": "ludosevilla/minipavi-cli",
+            "version": "1.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ludosevilla/minipaviCli.git",
+                "reference": "3614d8abb3a529f8958f70b1d9416ff85a84f080"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ludosevilla/minipaviCli/zipball/3614d8abb3a529f8958f70b1d9416ff85a84f080",
+                "reference": "3614d8abb3a529f8958f70b1d9416ff85a84f080",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MiniPavi\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Jean-arthur Silve",
+                    "email": "contact@minipavi.fr"
+                }
+            ],
+            "description": "SDK for MiniPavi, Minitel to HTTP platform",
+            "homepage": "https://www.minipavi.fr/",
+            "keywords": [
+                "minitel"
+            ],
+            "support": {
+                "issues": "https://github.com/ludosevilla/minipaviCli/issues",
+                "source": "https://github.com/ludosevilla/minipaviCli/tree/1.1.1"
+            },
+            "time": "2026-01-25T13:39:34+00:00"
+        },
+        {
+            "name": "minipavi-stack/framework",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../../framework",
+                "reference": "7af58c2a2af49c9a24dc6230e52c4c42d9e4aa9d"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
+                "ludosevilla/minipavi-cli": "^1.1.1",
+                "php": ">=8.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MiniPaviService\\": "src/"
+                },
+                "files": [
+                    "bootstrap.php"
+                ]
+            },
+            "license": [
+                "GPL-3.0-or-later"
+            ],
+            "description": "Framework for Minitel services on MiniPavi: XML pages and templates, controllers, routing",
+            "transport-options": {
+                "relative": true
+            }
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {
+        "minipavi-stack/framework": 20
+    },
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "plugin-api-version": "2.6.0"
+}

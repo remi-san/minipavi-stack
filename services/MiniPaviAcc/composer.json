@@ -1,16 +1,16 @@
 {
     "name": "minipavi-stack/minipaviacc",
-    "description": "PHP dependencies of the local MiniPaviAcc service",
+    "description": "Local MiniPaviAcc home service, built on the framework of this repository",
     "license": "GPL-3.0-or-later",
     "type": "project",
     "repositories": [
-        { "type": "vcs", "url": "https://github.com/remi-san/minipaviCli" }
+        { "type": "path", "url": "../../framework" }
     ],
     "require": {
-        "ludosevilla/minipavi-cli": "dev-main"
+        "minipavi-stack/framework": "*@dev"
     },
     "autoload": {
-        "psr-4": { "MiniPaviService\\": "src/" }
+        "psr-4": { "MiniPaviAcc\\": "src/" }
     },
     "config": {
         "sort-packages": true

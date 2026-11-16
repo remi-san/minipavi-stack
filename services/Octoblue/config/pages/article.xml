@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Text screens of the Octoblue service (config/articles/*.xml), one page at a time. The page
+format is documented in framework/README.md. This template is displayed with:
+
+  {{title}}, {{subtitle}}   of the article
+  {{lines}}                 lines of the page (16 at most, 38 characters wide), each with
+                            text and heading (true for section titles)
+  {{page}}, {{pageCount}}   number of the page (from 1), and of pages
+
+The text area (rows 6 to 21, from column 2) matches ArticleController::WIDTH and
+LINES_PER_PAGE.
+-->
+<page type="template">
+	<text row="1" bg="blue" fill="yes"> OCTOBLUE STUDIO</text>
+	<text row="3" col="2" color="yellow" size="double-height">{{title}}</text>
+	<if test="subtitle">
+		<text row="4" col="2" color="cyan">{{subtitle}}</text>
+	</if>
+	<line row="5" char="top" color="blue"/>
+
+	<foreach items="lines" as="line" row="6" step="1">
+		<if test="line.heading">
+			<text col="2" color="yellow">{{line.text}}</text>
+		</if>
+		<if test="!line.heading">
+			<text col="2">{{line.text}}</text>
+		</if>
+	</foreach>
+
+	<line row="22" char="bottom" color="blue"/>
+	<text row="23" col="2" color="cyan">Page {{page}}/{{pageCount}}</text>
+	<key row="23" col="15">Suite</key>
+	<key row="23" col="25">Retour</key>
+	<text row="24" col="2">Menu précédent</text>
+	<key row="24" col="25">Sommaire</key>
+	<input row="24" col="40" length="1" lines="1" validwith="suite retour sommaire repetition envoi"/>
+</page>

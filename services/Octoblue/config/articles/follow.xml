@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Article format: see about.xml -->
+<article title="Suivez-nous" parent="home">
+	<section>
+		<field name="Twitter">twitter.com/octobluestudio</field>
+		<field name="Facebook">facebook.com/octobluestudio</field>
+		<field name="Instagram">instagram.com/octobluestudio</field>
+	</section>
+	<section title="Sur le web">
+		<p>octobluestudio.com</p>
+	</section>
+</article>

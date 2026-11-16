@@ -6,7 +6,7 @@ use MiniPaviService\MiniPaviClient;
 
 /**
  * Videotex content sent as is, e.g. a page made with a Videotex editor
- * (<background> in config/pages/index.xml). Put it first to draw over it.
+ * (<background> in the page XML format). Put it first to draw over it.
  */
 final readonly class Background implements Element {
 

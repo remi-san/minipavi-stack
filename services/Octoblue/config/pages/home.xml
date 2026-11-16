@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Home menu of the Octoblue service. The page format is documented in framework/README.md.
+The choices typed in the <input> are mapped to screens in public/index.php.
+-->
+<page type="static">
+	<text row="1" bg="blue" fill="yes"> OCTOBLUE STUDIO</text>
+
+	<text row="4" align="center" color="cyan" size="double">OCTOBLUE</text>
+	<text row="6" align="center">S T U D I O</text>
+	<text row="8" align="center" color="yellow">Créateurs de Jeux</text>
+	<line row="9" col="9" length="24" char="middle" color="blue"/>
+
+	<key row="11" col="5" color="cyan">1</key>
+	<text row="11" col="11">Qui sommes-nous ?</text>
+	<key row="13" col="5" color="cyan">2</key>
+	<text row="13" col="11">Nos jeux</text>
+	<key row="15" col="5" color="cyan">3</key>
+	<text row="15" col="11">L'équipe</text>
+	<key row="17" col="5" color="cyan">4</key>
+	<text row="17" col="11">Actualité</text>
+	<key row="19" col="5" color="cyan">5</key>
+	<text row="19" col="11">Suivez-nous</text>
+
+	<text row="21" col="5">Votre choix :</text>
+	<input row="21" col="19" length="2" lines="1" validwith="envoi repetition sommaire"/>
+	<key row="21" col="23">Envoi</key>
+
+	<line row="23" char="top" color="blue"/>
+	<text row="24" align="center" color="green">Jeux &amp; Objets ludiques</text>
+</page>

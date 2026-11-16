@@ -5,7 +5,7 @@ namespace MiniPaviService\Page\Display;
 use MiniPaviService\MiniPaviClient;
 
 /**
- * Function key badge, e.g. " Envoi " in reverse video (<key> in config/pages/index.xml)
+ * Function key badge, e.g. " Envoi " in reverse video (<key> in the page XML format)
  */
 final readonly class Key implements Element {
 

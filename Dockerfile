@@ -23,12 +23,12 @@ RUN apk add --no-cache patch \
 RUN grep -qF 'wss://mapasserelleminipavi.com:YYYY/' /src/emulminitel/index.php \
     && grep -qF 'https://mapasserelleminipavi.com:XXXX?action=webmedia' /src/webmedia/webmedia.js \
     && grep -qF 'key="Key123456"' /src/services/EXTcall/extcall.conf
-# The logic of the 1.6.1 MiniPaviAcc/index.php lives, refactored, in services/MiniPaviAcc/
-# src/Service.php: a new upstream version must be merged into it by hand.
+# The logic of the 1.6.1 MiniPaviAcc/index.php lives, refactored, in the controllers of
+# services/MiniPaviAcc/src/Controller/: a new upstream version must be merged into them by hand.
 RUN printf '%s  %s\n' \
         9a68ebce107e949c6e37d83fe75e5c966e93e49245f676e2a55ca3763d0d7657 /src/services/MiniPaviAcc/index.php \
     | sha256sum -c - \
-    || { echo "Upstream MiniPaviAcc/index.php changed: merge it into services/MiniPaviAcc/src/Service.php and update this checksum" >&2; exit 1; }
+    || { echo "Upstream MiniPaviAcc/index.php changed: merge it into services/MiniPaviAcc/src/Controller/ and update this checksum" >&2; exit 1; }
 
 # --- Gateway: minipavi.php (WebSocket, telnet, Asterisk, VisuWeb/WebMedia) ----
 FROM php:${PHP_VERSION}-cli-alpine AS gateway
@@ -66,24 +66,33 @@ COPY --from=src /src/emulminitel/ /var/www/html/
 FROM web AS webmedia
 COPY --from=src /src/webmedia/ /var/www/html/
 
-# --- MiniPaviAcc's Composer packages (see services/MiniPaviAcc/composer.json) --
+# --- Services built on the framework: their Composer packages --------------------
+# Every folder of services/ with a composer.json (MiniPaviAcc, Octoblue...). The
+# framework is a path repository (../../framework), linked into vendor/: both keep
+# the repository's layout under /app, here and in the services image
 FROM composer:2.8 AS services-vendor
-WORKDIR /app
-COPY services/MiniPaviAcc/composer.json services/MiniPaviAcc/composer.lock ./
-RUN composer install --no-dev --no-interaction --no-progress --optimize-autoloader
+COPY framework/ /app/framework/
+COPY services/ /app/services/
+RUN for dir in /app/services/*/; do \
+        [ -f "$dir/composer.json" ] || continue; \
+        composer install -d "$dir" --no-dev --no-interaction --no-progress --optimize-autoloader || exit 1; \
+    done
 
 # --- MiniPaviAcc (home service) and EXTcall (bridge to third-party servers) ---
 FROM web AS services
-# MiniPaviAcc: only services/MiniPaviAcc/, outside the site, with just its public/
-# folder served at /MiniPaviAcc. Compose mounts that folder, with the vendor/
-# installed there by its "composer" service; the image gets its own vendor/ so
-# that it also runs without the mount.
-COPY services/MiniPaviAcc/ /var/www/MiniPaviAcc/
-COPY --from=services-vendor /app/vendor /var/www/MiniPaviAcc/vendor
-RUN printf '%s\n' \
-        'Alias /MiniPaviAcc /var/www/MiniPaviAcc/public' \
-        '<Directory /var/www/MiniPaviAcc/public>' '    Require all granted' '</Directory>' \
-        > /etc/apache2/conf-enabled/minipaviacc.conf
+# Services built on the framework (MiniPaviAcc, Octoblue...): services/ and the
+# framework, outside the site, in the repository's layout under /app (vendor/
+# links to ../../framework), with just each service's public/ folder served at
+# /<folder name> (e.g. /MiniPaviAcc). Compose mounts both folders, with the
+# vendor/ installed by its "composer" service; the image gets its own copies so
+# that it also runs without the mounts.
+COPY --from=services-vendor /app/ /app/
+RUN for public in /app/services/*/public; do \
+        name=$(basename "$(dirname "$public")"); \
+        printf '%s\n' \
+            "Alias /$name $public" \
+            "<Directory $public>" '    Require all granted' '</Directory>'; \
+    done > /etc/apache2/conf-enabled/framework-services.conf
 # EXTcall: the upstream folder, unmodified (including its own MiniPaviCli.php and
 # extcall.conf, whose connect key the gateway accepts). Browser requests to it are
 # routed by Apache to browser-redirect.php, so that they open in the local emulator.

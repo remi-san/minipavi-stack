@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Article format: see about.xml -->
+<article title="Twin Pine Falls" subtitle="Aventure en Point &amp; Click" parent="games">
+	<section title="Histoire">
+		<p>Jamie, 10 ans, est une scoute fan de dinosaures qui vit seule avec son père dans la petite ville de Twin Pine Falls.</p>
+		<p>Un matin, son père et tous les voisins ont disparu, y compris sa meilleure amie Geri. Jamie mène l'enquête et tente de déjouer les plans du machiavélique Dr. Madman.</p>
+	</section>
+	<section title="Concept">
+		<p>Un long point &amp; click avec une histoire, des énigmes, des mini-jeux et des combats de boss : une aventure d'environ 30h, sauvegardable à tout moment.</p>
+		<p>Inspiré des point &amp; click des années 90 à la LucasArts, transposé en jeu de société : super-vilains, savants fous et dinosaures.</p>
+		<p>La science est au coeur de l'intrigue, une science de bande dessinée à la Retour vers le Futur ou Jurassic Park. Le ton est humoristique, avec des énigmes de difficulté croissante, en commençant par une mission tutoriel. Les combats de boss sont de véritables énigmes.</p>
+	</section>
+	<section title="Mécaniques de jeu">
+		<p>Les joueurs explorent des lieux, faits d'une ou plusieurs tuiles où se trouvent personnages et objets.</p>
+		<p>Pour interagir, on construit des codes : une tuile grille transparente donne un code de coordonnées, combiné à un code d'action qui dépend de la carte du personnage. Le livret donne le résultat.</p>
+		<p>Actions possibles : utiliser des objets de l'inventaire, combiner des objets, parler aux personnages.</p>
+		<p>Des cartes mission et des jetons de couleur suivent la progression et permettent de sauvegarder. L'aventure compte 6 chapitres, et plusieurs personnages se débloquent pour jouer à plusieurs en coopération. La partie se termine quand l'une des fins est atteinte.</p>
+	</section>
+	<section title="Fiche technique">
+		<field name="Type">Jeu de société</field>
+		<field name="Avancement">Prototypage</field>
+		<field name="Auteurs">MarieArty (histoire, direction artistique et dessins) et Rémi San (histoire, scénario et game design)</field>
+		<field name="Âge">15 ans et +</field>
+		<field name="Joueurs">1 à 4</field>
+		<field name="Durée">aventure de 30h environ, sauvegardable à tout moment</field>
+		<field name="Mécanismes">Point &amp; Click, énigmes, combinaisons d'objets</field>
+		<field name="Thème">années 90, aventure, dinosaures</field>
+		<field name="Matériel">tuiles 10x10 cm, cartes format poker, jetons de couleur, feutre effaçable, plateaux individuels en carton, livret, livre relié, plans, pions ou figurines</field>
+	</section>
+</article>

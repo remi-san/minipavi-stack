@@ -3,7 +3,7 @@
 namespace MiniPaviService\Page\Display;
 
 /**
- * Minitel colors, named as in config/pages/index.xml (color="red")
+ * Minitel colors, named as in the page XML format (color="red")
  */
 enum Color: string {
 	case Black = 'black';

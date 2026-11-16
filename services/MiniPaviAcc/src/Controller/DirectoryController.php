@@ -1,12 +1,13 @@
 <?php
 
-namespace MiniPaviService\Controller;
+namespace MiniPaviAcc\Controller;
 
 use MiniPaviService\Controller;
+use MiniPaviService\Controller\Response;
 use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Controller\Response\RunExternalService;
-use MiniPaviService\Directory;
+use MiniPaviAcc\Directory;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
 

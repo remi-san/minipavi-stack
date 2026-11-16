@@ -6,7 +6,7 @@ use MiniPaviService\MiniPaviClient;
 
 /**
  * Content of a screen, as a list of elements drawn in order, convertible to Videotex.
- * Its elements are those of the page XML format (config/pages/index.xml, read by PageXmlParser).
+ * Its elements are those of the page XML format (documented in the framework's README.md, read by PageXmlParser).
  */
 final readonly class Display {
 

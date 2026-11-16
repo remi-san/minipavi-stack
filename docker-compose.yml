@@ -64,27 +64,44 @@ services:
     ports:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
-      # MiniPaviAcc is served from this folder only (public/ at /MiniPaviAcc;
-      # src/, config/, vendor/ beside it), editable without rebuilding
-      - ./services/MiniPaviAcc:/var/www/MiniPaviAcc:ro
+      # Services built on the framework (each one's public/ at /<folder name>, e.g.
+      # /MiniPaviAcc; src/, config/, vendor/ beside it) and the framework they link
+      # to, in the repository's layout, editable without rebuilding
+      - ./services:/app/services:ro
+      - ./framework:/app/framework:ro
     environment:
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
     depends_on:
       composer: { condition: service_completed_successfully }
 
-  # Installs MiniPaviAcc's Composer packages into services/MiniPaviAcc/vendor/,
-  # then exits. Runs on every "up"; a no-op once vendor/ matches composer.lock.
+  # Installs the Composer packages of every service built on the framework (each
+  # folder of services/ with a composer.json) into its vendor/, then exits. Runs on
+  # every "up"; a no-op once each vendor/ matches its composer.lock.
   composer:
     image: composer:2.8
-    working_dir: /app
+    working_dir: /app/services
     volumes:
-      - ./services/MiniPaviAcc:/app
+      # The framework is a path repository (../../framework), linked into vendor/
+      - ./services:/app/services
+      - ./framework:/app/framework:ro
     # Files owned by you rather than root on Linux hosts (no effect on Docker Desktop)
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
       COMPOSER_HOME: /tmp/composer
-    command: install --no-dev --no-interaction --no-progress
+    # Runs composer with the command's arguments in each service, so that
+    # "docker compose run --rm composer update" updates them all
+    entrypoint:
+      - sh
+      - -c
+      - |
+        for dir in */; do
+          [ -f "$${dir}composer.json" ] || continue
+          echo "== $$dir"
+          composer -d "$$dir" "$$@" || exit 1
+        done
+      - composer
+    command: [install, --no-dev, --no-interaction, --no-progress]
 
   asterisk:
     profiles: [asterisk]

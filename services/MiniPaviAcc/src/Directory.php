@@ -1,9 +1,9 @@
 <?php
 
-namespace MiniPaviService;
+namespace MiniPaviAcc;
 
-use MiniPaviService\Directory\ExternalService;
-use MiniPaviService\Directory\ServiceList;
+use MiniPaviAcc\Directory\ExternalService;
+use MiniPaviAcc\Directory\ServiceList;
 
 class Directory {
     public function __construct(

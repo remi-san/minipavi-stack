@@ -7,7 +7,7 @@ use MiniPaviService\Page\Display\Position;
 
 /**
  * Field where the user types, validated with one of the validWith keys
- * (<input> in config/pages/index.xml)
+ * (<input> in the page XML format)
  */
 final readonly class Input {
 

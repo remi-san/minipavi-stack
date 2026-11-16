@@ -1,9 +1,9 @@
 <?php
 
-use MiniPaviService\Controller\DirectoryController;
-use MiniPaviService\Controller\IndexController;
-use MiniPaviService\Directory;
-use MiniPaviService\Directory\Parser\ServicesXmlParser;
+use MiniPaviAcc\Controller\DirectoryController;
+use MiniPaviAcc\Controller\IndexController;
+use MiniPaviAcc\Directory;
+use MiniPaviAcc\Directory\Parser\ServicesXmlParser;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use MiniPaviService\Router;

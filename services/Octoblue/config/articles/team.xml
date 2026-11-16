@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Article format: see about.xml -->
+<article title="L'équipe" subtitle="Membres du Studio" parent="home">
+	<section title="MarieArty">
+		<p>Direction Artistique</p>
+	</section>
+	<section title="Rémi San">
+		<p>Game Design</p>
+	</section>
+</article>

@@ -33,4 +33,8 @@ This folder is mounted into the services container: changes apply on the next co
 		<infos>Service de l'IUT d'Auxerre (appel téléphonique : nécessite Asterisk et une ligne SIP)</infos>
 		<url>http://services/EXTcall/?cid=iut</url>
 	</service>
+	<service code="octoblue">
+		<infos>Octoblue Studio, créateurs de jeux de société et de jeux vidéo</infos>
+		<url>http://services/Octoblue/</url>
+	</service>
 </services>

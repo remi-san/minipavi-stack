@@ -7,7 +7,7 @@ use MiniPaviService\Page\Display\{Element, Text, Line, Key, EndKey, Background, 
 
 /**
  * Builds display elements and inputs from the attributes and text of the page XML
- * format (config/pages/index.xml). Used by PageXmlParser for static pages, and by
+ * format (documented in the framework's README.md). Used by PageXmlParser for static pages, and by
  * TemplatePage at display time, once placeholders are replaced.
  * Invalid values throw a PageXmlException (or an InvalidArgumentException from the
  * elements), without location: callers add it.

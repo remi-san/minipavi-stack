@@ -1,0 +1,18 @@
+{
+    "name": "minipavi-stack/octoblue",
+    "description": "Minitel service of Octoblue Studio, game creators, built on the framework of this repository",
+    "license": "GPL-3.0-or-later",
+    "type": "project",
+    "repositories": [
+        { "type": "path", "url": "../../framework" }
+    ],
+    "require": {
+        "minipavi-stack/framework": "*@dev"
+    },
+    "autoload": {
+        "psr-4": { "Octoblue\\": "src/" }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

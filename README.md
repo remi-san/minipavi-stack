@@ -19,6 +19,7 @@ Open the emulator at <http://localhost:8081/>, which shows the local MiniPaviAcc
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
 | http://localhost:8083/MiniPaviAcc/ | Local home service, opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
+| http://localhost:8083/Octoblue/ | Octoblue Studio service, opened in the local emulator (code `octoblue` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
@@ -29,7 +30,7 @@ Open the emulator at <http://localhost:8081/>, which shows the local MiniPaviAcc
 | `minipavi`      | `gateway`    | `minipavi.php`: accepts WebSocket, telnet and Asterisk connections, calls the services |
 | `emulator`      | `emulator`   | `emulminitel` web emulator |
 | `webmedia`      | `webmedia`   | WebMedia page (video/sound/images next to a session) |
-| `services`      | `services`   | `MiniPaviAcc` (home page and directory) and `EXTcall` (bridge to third-party telnet/WS/phone servers). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
+| `services`      | `services`   | `MiniPaviAcc` (home page and directory), `Octoblue` (Octoblue Studio) and `EXTcall` (bridge to third-party telnet/WS/phone servers). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
 | `asterisk`      | `asterisk`   | Asterisk 22 + spandsp + `app_softmodemminipavi` (profile `asterisk`) |
 
 All images are targets of the single `Dockerfile` and share one download of the
@@ -65,45 +66,48 @@ error. Fix it and press *Répétition*.
 </page>
 ```
 
-The comment at the top of the file documents every element and attribute. With `<page type="template">`,
+The comment at the top of the file lists every element and attribute; the full format is in [`framework/README.md`](framework/README.md#page-xml-format). With `<page type="template">`,
 `index.xml` can also have `{{placeholders}}`, `<foreach>` loops and `<if>` conditions: the welcome page receives
 `{{services}}` and `{{serviceCount}}`, so it can list the services itself. A `.vdt` background
 can be drawn with any Videotex editor and dropped into the config folder.
 
 ### What's in `services/MiniPaviAcc/`
 
-MiniPaviAcc is served from this folder alone. Only `public/` is reachable over HTTP, at
-`/MiniPaviAcc`; everything else sits beside it.
+MiniPaviAcc is built on the framework in [`framework/`](framework/README.md) (namespace
+`MiniPaviService`), and only holds what is specific to it (namespace `MiniPaviAcc`). Only
+`public/` is reachable over HTTP, at `/MiniPaviAcc`; everything else sits beside it.
 
 | Path | Origin |
 | ---- | ------ |
-| `public/index.php` | entry point: runs `MiniPaviService\Service` |
-| `src/Service.php` | upstream `index.php` logic, moved into a class with a single public `run()`, and patched: welcome and directory screens from `config/pages/`, services from `services.xml`, local browser redirect, visible config errors |
-| `src/*.php`, `src/Page/`, `src/Directory/` | this repo: `MiniPaviService` classes, autoloaded by Composer: `Page`; in `Page/`: `StaticPage`, `TemplatePage` (with `Template/`: placeholders, `<foreach>`, `<if>`), `Input`, `Display/` (`Display` and its elements) and `Parser/` (`PageXmlParser`: page XML → `StaticPage` or `TemplatePage`, sharing `ElementFactory`); in `Directory/`: `ServiceList` of `ExternalService`, and `Parser/` (`ServicesXmlParser`: `services.xml` → `ServiceList`) |
+| `public/index.php` | entry point: builds the pages, the directory and the controllers, and runs the framework's `ServiceRunner` |
+| `src/Controller/` | `IndexController` (welcome page) and `DirectoryController` (directory, *Guide* key): the logic of the upstream `index.php`, refactored |
+| `src/Directory.php`, `src/Directory/` | services that can be opened by code: `ServiceList` of `ExternalService`, and `Parser/` (`ServicesXmlParser`: `services.xml` → `ServiceList`) |
 | `config/pages/index.xml` | this repo: welcome page (`type="static"`) |
 | `config/pages/directory.xml` | this repo: directory page shown by the *Guide* key (`type="template"`), filled in with 4 services per page, `{{serviceCount}}`, `{{page}}` and `{{pageCount}}` |
 | `config/services.xml` | this repo: services listed by the *Guide* key (directory) |
-| `composer.json`, `composer.lock` | this repo: `main` of the [remi-san/minipaviCli](https://github.com/remi-san/minipaviCli) fork, locked to a commit |
-| `vendor/` | installed by Composer, not committed |
+| `composer.json`, `composer.lock` | this repo: the framework, as a `path` repository (`../../framework`) |
+| `vendor/` | installed by Composer, not committed; `vendor/minipavi-stack/framework` links to `framework/` |
 
 `docker compose up` first runs a one-shot `composer` service that runs `composer install` in
-this folder, so `vendor/` appears locally and is what the container uses.
+this folder, so `vendor/` appears locally and is what the container uses. The framework is
+linked rather than copied, so changes to it apply without reinstalling. For the link to resolve
+in the containers too, they keep the repository's layout under `/app` (`/app/framework`,
+`/app/services/MiniPaviAcc`).
 
-The build checks the checksum of the upstream `index.php`, so
-bumping `MINIPAVI_VERSION` fails loudly until the copy is re-synced.
+The build checks the checksum of the upstream `index.php`, so bumping `MINIPAVI_VERSION`
+fails loudly until the controllers are re-synced.
 
-The package keeps its upstream name, `ludosevilla/minipavi-cli`, but comes from the fork,
-declared as a `vcs` repository in `composer.json` (the package isn't on Packagist). The fork
-has no tags, so `composer.json` requires `dev-main` and `composer.lock` pins the commit. To
-move to the fork's latest `main`:
+The framework requires MiniPaviCli from Packagist as `ludosevilla/minipavi-cli`, the official
+package ([ludosevilla/minipaviCli](https://github.com/ludosevilla/minipaviCli)): `^1.1.1`,
+with `composer.lock` pinning the release. Its `VDT_*`, `PRO_*` and `MSK_*` constants are
+defined in `MiniPaviCli.php` itself, so the framework's `bootstrap.php` loads that file as
+soon as the autoloader is required, rather than when the class is first used. To move to the
+latest 1.x release:
 
 ```sh
 docker compose run --rm composer update
 docker compose up -d --build services
 ```
-
-To pin a release instead, push a tag to the fork (e.g. `git tag 1.1.2 && git push --tags`) and
-require that version.
 
 ### EXTcall
 
@@ -124,9 +128,33 @@ e.g. after a `MINIPAVI_VERSION` bump that fixes or changes the code.
 | ----- | ----- |
 | `wsconnect-handshake-frames.patch` | WebSocket servers that send data right after the handshake (e.g. EXTcall's `hacker`) stay on "Veuillez patienter": the gateway discarded the frames that arrived in the same packet as the handshake response |
 
+### Octoblue
+
+`services/Octoblue/` is the Minitel version of [octobluestudio.com](https://octobluestudio.com/),
+built on the framework (namespace `Octoblue`): a home menu (who we are, games, team, news,
+social links), the list of games, and a page per game (story, concept, mechanics, technical
+sheet). Open it at <http://localhost:8083/Octoblue/>, or type `octoblue` on the home page.
+
+| Path | What |
+| ---- | ---- |
+| `config/pages/home.xml`, `games.xml` | the two menus (static pages); their choices are mapped to screens in `public/index.php` |
+| `config/pages/article.xml` | template of the text screens: 16 lines of 38 characters per page, *Suite* / *Retour* to change page, *Sommaire* to go back |
+| `config/articles/*.xml` | the text screens, one per file, whose route is the file name; the format is documented in `about.xml` |
+| `src/Controller/` | `MenuController` (a typed number opens a screen) and `ArticleController` (paged article) |
+| `src/Article/` | `Article` (text cut into lines and pages) and its parser |
+
+Like MiniPaviAcc, the folder is mounted into the `services` container: edits to its config
+show up on the next connection.
+
+Any folder of `services/` with a `composer.json` is a service built on the framework: the
+`composer` service installs its packages, and the `services` image serves its `public/`
+folder at `/<folder name>`.
+
 ## Developing your own service
 
-Run your service on the host, e.g. `php -S 0.0.0.0:8000`, and point the gateway at it:
+[`framework/`](framework/README.md) has the building blocks MiniPaviAcc is made of: XML pages
+and templates, controllers, routing. Run your service on the host, e.g. `php -S 0.0.0.0:8000`,
+and point the gateway at it:
 
 ```sh
 MINIPAVI_DEFAULT_URL=http://host.docker.internal:8000/   # in .env
