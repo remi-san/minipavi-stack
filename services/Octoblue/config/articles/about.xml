@@ -12,6 +12,10 @@ screen, whose route is the file name (about.xml: "about").
       <p>...</p>              paragraph, cut between words to fit the screen
       <field name="Type">Jeu de société</field>
                               shown as "Type : Jeu de société"
+      <image>images/logo.vdt</image>
+                              Videotex picture, relative to config/pages/: drawn from the
+                              next row, at the left, with the text after it on its right,
+                              then under it
     </section>
   </article>
 
@@ -19,6 +23,7 @@ Spaces and line breaks in the text are collapsed, as in HTML. Write & as &amp;.
 -->
 <article title="Qui sommes-nous ?" subtitle="Créateurs de Jeux" parent="home">
 	<section>
+		<image>images/octopus-small.vdt</image>
 		<p>Octoblue Studio est un jeune studio de création de jeux toulousain, formé en 2021 par MarieArty (Direction Artistique) et Rémi San (Game Design) à l'occasion d'une Game Jam commune.</p>
 	</section>
 	<section title="Notre ambition">

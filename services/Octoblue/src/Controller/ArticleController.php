@@ -8,7 +8,7 @@ use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\MiniPaviClient;
 use MiniPaviService\Page;
-use Octoblue\Article\Article;
+use Octoblue\Article\{Article, Layout};
 
 /**
  * Text screen: an article, shown one page at a time in the template config/pages/article.xml.
@@ -17,10 +17,11 @@ use Octoblue\Article\Article;
 final class ArticleController implements Controller {
 
     // Text area of config/pages/article.xml: from column 2, rows 6 to 21
+    public const COL = 2;
     public const WIDTH = 38;
     public const LINES_PER_PAGE = 16;
 
-    /** @var array<int, array<int, array{text: string, heading: bool}>> */
+    /** @var array<int, array{lines: array, images: array}> pages laid out by Layout */
     private array $pages;
 
     public function __construct(
@@ -30,7 +31,7 @@ final class ArticleController implements Controller {
         private int $pageIndex = 0,
         private string $state = self::STATE_INIT,
     ) {
-        $this->pages = $article->pages(self::WIDTH, self::LINES_PER_PAGE);
+        $this->pages = (new Layout(self::COL, self::WIDTH, self::LINES_PER_PAGE))->pages($article);
     }
 
     public function setState(string $state): void {
@@ -51,13 +52,15 @@ final class ArticleController implements Controller {
 
     /**
      * Data of the template config/pages/article.xml showing the page pageIndex (from 0):
-     * {{title}}, {{subtitle}}, {{lines}} (each with text and heading), {{page}}, {{pageCount}}
+     * {{title}}, {{subtitle}}, {{lines}} (each with text, heading and col), {{images}} (each
+     * with file and row), {{page}}, {{pageCount}}
      */
     public function pageData(int $pageIndex): array {
         return [
             'title' => $this->article->title,
             'subtitle' => $this->article->subtitle,
-            'lines' => $this->pages[$pageIndex] ?? [],
+            'lines' => $this->pages[$pageIndex]['lines'] ?? [],
+            'images' => $this->pages[$pageIndex]['images'] ?? [],
             'page' => $pageIndex+1,
             'pageCount' => count($this->pages),
         ];

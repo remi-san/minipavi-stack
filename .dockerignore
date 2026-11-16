@@ -2,3 +2,4 @@
 .env
 *.md
 services/*/vendor
+dist

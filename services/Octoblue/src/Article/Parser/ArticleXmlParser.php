@@ -2,13 +2,25 @@
 
 namespace Octoblue\Article\Parser;
 
-use Octoblue\Article\{Article, Section};
+use MiniPaviService\Vdt\{Attributes, Cell, Screen, Vdt};
+use Octoblue\Article\{Article, ArticleImage, Section};
 
 /**
  * Reads an article file (format documented in config/articles/about.xml) into an Article.
  * Anything unknown or invalid throws an ArticleXmlException giving the file and line.
  */
 final class ArticleXmlParser {
+
+    /**
+     * imageDir: folder the <image> files are relative to, that of the template drawing
+     * them (config/pages/); maxWidth, maxHeight: size of the text area
+     */
+    public function __construct(
+        private string $imageDir,
+        private int $maxWidth,
+        private int $maxHeight,
+    ) {
+    }
 
     public function parseFile(string $file): Article {
         $xml = @file_get_contents($file);
@@ -52,25 +64,62 @@ final class ArticleXmlParser {
     }
 
     private function section(\SimpleXMLElement $section, string $name): Section {
-        $paragraphs = [];
+        $blocks = [];
         foreach ($section->children() as $element) {
             $at = "$name line ".dom_import_simplexml($element)->getLineNo();
             $text = self::text((string)$element);
             switch ($element->getName()) {
                 case 'p':
-                    $paragraphs[] = $text;
+                    $blocks[] = $text;
+                    break;
+                case 'image':
+                    $blocks[] = $this->image($text, $at);
                     break;
                 case 'field':
                     $label = self::text((string)$element['name']);
                     if ($label === '')
                         throw new ArticleXmlException("$at: <field>: name is missing");
-                    $paragraphs[] = "$label : $text";
+                    $blocks[] = "$label : $text";
                     break;
                 default:
-                    throw new ArticleXmlException("$at: unknown element <".$element->getName().'> (<p>, <field>)');
+                    throw new ArticleXmlException("$at: unknown element <".$element->getName().'> (<p>, <field>, <image>)');
             }
         }
-        return new Section(self::text((string)$section['title']), $paragraphs);
+        return new Section(self::text((string)$section['title']), $blocks);
+    }
+
+    /**
+     * Image of the file, relative to imageDir (like the <image> of pages, only in that folder
+     * and its subfolders), measured from its top-left cell to its last row and column showing
+     * something: blank cells (a space on a black background, as editors write to clear the
+     * screen) don't count, the text next to the image can go over them
+     */
+    private function image(string $file, string $at): ArticleImage {
+        if ($file === '' || str_starts_with($file, '/') || in_array('..', explode('/', str_replace('\\', '/', $file)), true))
+            throw new ArticleXmlException("$at: <image>: \"$file\": a file of {$this->imageDir} or its subfolders");
+        try {
+            $screen = Vdt::fromFile($this->imageDir.'/'.$file)->screen();
+        } catch (\InvalidArgumentException $e) {
+            throw new ArticleXmlException("$at: <image>: ".$e->getMessage(), 0, $e);
+        }
+        $width = $height = 0;
+        for ($row = 1; $row <= Screen::ROWS; $row++)
+            for ($col = 1; $col <= Screen::COLS; $col++)
+                if (!$this->blank($screen->cell($row, $col))) {
+                    $width = max($width, $col);
+                    $height = max($height, $row);
+                }
+        if ($width == 0)
+            throw new ArticleXmlException("$at: <image>: $file draws nothing");
+        if ($width > $this->maxWidth || $height > $this->maxHeight)
+            throw new ArticleXmlException("$at: <image>: $file is {$width}x{$height}, larger than the text area ({$this->maxWidth}x{$this->maxHeight})");
+        return new ArticleImage($file, $width, $height);
+    }
+
+    private function blank(?Cell $cell): bool {
+        return $cell === null || ($cell->bytes === ' '
+            && $cell->attributes['bg'] === Attributes::BLACK_BACKGROUND
+            && $cell->attributes['inverse'] === Attributes::DEFAULTS['inverse']);
     }
 
     // Text with its spaces and line breaks collapsed, as in HTML

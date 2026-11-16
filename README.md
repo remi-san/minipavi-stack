@@ -23,6 +23,8 @@ Open the emulator at <http://localhost:8081/>, which shows the local MiniPaviAcc
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
+To publish a service on a public server, see [Deploying a service](#deploying-a-service).
+
 ## Services
 
 | Compose service | Image target | Role |
@@ -185,6 +187,68 @@ docker compose --profile asterisk up -d --build
 - The AMI (5038) is never published; only the gateway reaches it on the compose network.
 - SIP and RTP use UDP ports 5060 and 10000–10050. On Docker Desktop (macOS/Windows), UDP
   NAT can garble modem audio. A Linux host is the most reliable choice for calls.
+
+## Deploying a service
+
+A service built on the framework can run on any server with nginx and PHP-FPM, called by the
+public MiniPavi gateway: e.g. Octoblue at `minitel.octoblue.com`. Opening it in a browser
+redirects to the minipavi.fr emulator, which opens it through the minipavi.fr gateway (the
+service only does that when `EMULATOR_URL` is not set, as on such a server).
+
+1. **Build** a release here, with Docker:
+
+   ```sh
+   deploy/build.sh Octoblue          # dist/Octoblue.tar.gz
+   ```
+
+   It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework
+   copied into `vendor/`: the server needs neither Composer nor this repository.
+
+2. **Server requirements:** PHP-FPM 8.2 or later with the `mbstring` and `xml` extensions
+   (e.g. `apt install php8.2-fpm php8.2-mbstring php8.2-xml`), and a DNS record for
+   `minitel.octoblue.com` pointing to the server.
+
+3. **Install** the release in its own folder, and point `current` at it:
+
+   ```sh
+   scp dist/Octoblue.tar.gz server:/tmp/
+   ssh server
+   release=/var/www/minitel.octoblue.com/releases/$(date +%Y%m%d%H%M%S)
+   sudo mkdir -p "$release" && sudo tar xzf /tmp/Octoblue.tar.gz -C "$release"
+   sudo ln -sfn "$release" /var/www/minitel.octoblue.com/current
+   ```
+
+   To update, install the new release the same way; to roll back, point `current` at the
+   previous one. The files only need to be readable by PHP-FPM's user (e.g. `www-data`).
+
+4. **nginx:** get a certificate, then add the site from
+   [`deploy/nginx/minitel.octoblue.com.conf`](deploy/nginx/minitel.octoblue.com.conf)
+   (check `fastcgi_pass` against your PHP-FPM socket):
+
+   ```sh
+   sudo certbot certonly --nginx -d minitel.octoblue.com
+   sudo cp minitel.octoblue.com.conf /etc/nginx/sites-available/
+   sudo ln -s ../sites-available/minitel.octoblue.com.conf /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   The site answers on HTTP and HTTPS, without redirecting HTTP to HTTPS: the gateway POSTs to
+   the service, and a redirect would turn its POST into a GET. Only `public/index.php` runs;
+   nothing else of the release is served.
+
+5. **Check** it: a browser opening <https://minitel.octoblue.com/> lands on the minipavi.fr
+   emulator with the service, and the gateway's first request gets a page:
+
+   ```sh
+   curl -s -A MiniPAVI -H 'Content-Type: application/json' \
+     --data '{"PAVI":{"version":"1.6","uniqueId":"1","remoteAddr":"test","typesocket":"websocket","versionminitel":"???","content":[],"context":"","fctn":"CNX"}}' \
+     https://minitel.octoblue.com/ | head -c 200
+   ```
+
+Users reach the service with the link <https://minitel.octoblue.com/>, or by typing
+`https://minitel.octoblue.com/` as the code on the minipavi.fr home page (which accepts
+URLs). PHP errors go to PHP-FPM's log; nginx logs to
+`/var/log/nginx/minitel.octoblue.com.*.log`.
 
 ## Tools
 

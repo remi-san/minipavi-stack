@@ -22,7 +22,7 @@ $config = dirname(__DIR__).'/config';
 
 $client = new MiniPaviClient();
 $pageParser = new PageXmlParser($client);
-$articleParser = new ArticleXmlParser();
+$articleParser = new ArticleXmlParser("$config/pages", ArticleController::WIDTH, ArticleController::LINES_PER_PAGE);
 
 $router = new Router();
 $router->addRoute(

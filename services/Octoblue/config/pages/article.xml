@@ -4,12 +4,15 @@ Text screens of the Octoblue service (config/articles/*.xml), one page at a time
 format is documented in framework/README.md. This template is displayed with:
 
   {{title}}, {{subtitle}}   of the article
-  {{lines}}                 lines of the page (16 at most, 38 characters wide), each with
-                            text and heading (true for section titles)
+  {{lines}}                 lines of the page, one per row (16 at most), each with text,
+                            heading (true for section titles) and col (where it starts:
+                            on the right of an image, the text is narrower)
+  {{images}}                images of the page, each with file (relative to this folder)
+                            and row (from 0, the top of the text area)
   {{page}}, {{pageCount}}   number of the page (from 1), and of pages
 
-The text area (rows 6 to 21, from column 2) matches ArticleController::WIDTH and
-LINES_PER_PAGE.
+The text area (rows 6 to 21, columns 2 to 39) matches ArticleController::COL, WIDTH and
+LINES_PER_PAGE: images are drawn at column 2.
 -->
 <page type="template">
 	<text row="1" bg="blue" fill="yes"> OCTOBLUE STUDIO</text>
@@ -19,12 +22,15 @@ LINES_PER_PAGE.
 	</if>
 	<line row="5" char="top" color="blue"/>
 
+	<foreach items="images" as="image" row="6" step="0">
+		<image row="{{image.row}}" col="2">{{image.file}}</image>
+	</foreach>
 	<foreach items="lines" as="line" row="6" step="1">
 		<if test="line.heading">
-			<text col="2" color="yellow">{{line.text}}</text>
+			<text col="{{line.col}}" color="yellow">{{line.text}}</text>
 		</if>
 		<if test="!line.heading">
-			<text col="2">{{line.text}}</text>
+			<text col="{{line.col}}">{{line.text}}</text>
 		</if>
 	</foreach>
 
