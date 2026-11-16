@@ -56,7 +56,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../framework",
-                "reference": "7af58c2a2af49c9a24dc6230e52c4c42d9e4aa9d"
+                "reference": "8af550816f87b1a2a454c16220f8fe2f5e504cf1"
             },
             "require": {
                 "ext-mbstring": "*",
@@ -64,13 +64,34 @@
                 "ludosevilla/minipavi-cli": "^1.1.1",
                 "php": ">=8.2"
             },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^11.5"
+            },
             "type": "library",
             "autoload": {
                 "psr-4": {
                     "MiniPaviService\\": "src/"
-                },
-                "files": [
-                    "bootstrap.php"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "MiniPaviService\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse"
+                ],
+                "cs": [
+                    "php-cs-fixer check --diff"
+                ],
+                "cs-fix": [
+                    "php-cs-fixer fix"
                 ]
             },
             "license": [
@@ -92,5 +113,5 @@
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
