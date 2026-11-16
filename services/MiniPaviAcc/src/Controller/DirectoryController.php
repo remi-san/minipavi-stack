@@ -40,11 +40,11 @@ final class DirectoryController extends AbstractController {
     }
 
     protected function onInit(Request $request): Response {
-        return $this->display(0);
+        return $this->display($request, 0);
     }
 
     protected function onDisplay(Request $request): Response {
-        return $this->display(self::getPageIndex($request));
+        return $this->display($request, self::getPageIndex($request));
     }
 
     protected function onInitInput(Request $request): Response {
@@ -55,7 +55,7 @@ final class DirectoryController extends AbstractController {
         $page = self::getPageIndex($request);
 
         if ($request->functionKey() === FunctionKey::Refresh) {
-            return $this->display(0);
+            return $this->display($request, 0);
         }
 
         if ($request->functionKey() === FunctionKey::Summary) {
@@ -64,7 +64,7 @@ final class DirectoryController extends AbstractController {
 
         if ($request->functionKey() === FunctionKey::Next) {
             if (self::SERVICES_PER_PAGE*($page+1) < $this->directory->count()) {
-                return $this->display($page+1);
+                return $this->display($request, $page+1);
             }
 
             return $this->askInput($page, VdtHelper::writeLine0('Dernière page'));
@@ -72,7 +72,7 @@ final class DirectoryController extends AbstractController {
 
         if ($request->functionKey() === FunctionKey::Previous) {
             if ($page > 0) {
-                return $this->display($page-1);
+                return $this->display($request, $page-1);
             }
             return $this->askInput($page, VdtHelper::writeLine0('Première page'));
         }
@@ -90,8 +90,8 @@ final class DirectoryController extends AbstractController {
         return $this->askInput($page);
     }
 
-    private function display(int $page): Response {
-        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.$this->page->display(self::pageData($this->directory, $page));
+    private function display(Request $request, int $page): Response {
+        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.$this->page->display($request->terminal(), self::pageData($this->directory, $page));
 
         return $this->askInput($page, $vdt);
     }

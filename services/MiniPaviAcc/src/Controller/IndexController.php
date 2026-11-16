@@ -23,7 +23,7 @@ final class IndexController extends AbstractController {
     }
 
     protected function onDisplay(Request $request): Response {
-        $vdt =Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.Videotex::RESET_CHARSETS.$this->page->display();
+        $vdt =Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.Videotex::RESET_CHARSETS.$this->page->display($request->terminal());
 
         if ($request->terminal()->typeSocket() == 'other') {
             $vdt.=VdtHelper::writeLine0("Connexion de ".$request->terminal()->remoteAddr());
