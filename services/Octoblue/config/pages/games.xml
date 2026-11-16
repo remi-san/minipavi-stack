@@ -9,20 +9,24 @@ in public/index.php.
 	<text row="3" col="2" color="yellow" size="double-height">Nos Jeux</text>
 	<line row="4" char="top" color="blue"/>
 
-	<key row="6" col="2" color="cyan">1</key>
-	<text row="6" col="8">Twin Pine Falls</text>
-	<text row="7" col="8" color="cyan">Aventure en Point &amp; Click</text>
-	<text row="8" col="8" color="green">Jeu de société - en développement</text>
+	<!-- images/octopus-small.vdt: 5 columns x 2 rows, drawn before each game, its number below -->
+	<image row="6" col="1">images/octopus-small.vdt</image>
+	<key row="8" col="1" color="cyan">1</key>
+	<text row="6" col="7">Twin Pine Falls</text>
+	<text row="7" col="7" color="cyan">Aventure en Point &amp; Click</text>
+	<text row="8" col="7" color="green">Jeu de société - en développement</text>
 
-	<key row="10" col="2" color="cyan">2</key>
-	<text row="10" col="8">La Caverne aux Mille-et-Un Génies</text>
-	<text row="11" col="8" color="cyan">Gestion de ressources et de bluff</text>
-	<text row="12" col="8" color="green">Jeu de société - en développement</text>
+	<image row="10" col="1">images/octopus-small.vdt</image>
+	<key row="12" col="1" color="cyan">2</key>
+	<text row="10" col="7">La Caverne aux Mille-et-Un Génies</text>
+	<text row="11" col="7" color="cyan">Gestion de ressources et de bluff</text>
+	<text row="12" col="7" color="green">Jeu de société - en développement</text>
 
-	<key row="14" col="2" color="cyan">3</key>
-	<text row="14" col="8">Alien Wipeout</text>
-	<text row="15" col="8" color="cyan">Platformer, die &amp; retry</text>
-	<text row="16" col="8" color="green">Jeu vidéo - terminé</text>
+	<image row="14" col="1">images/octopus-small.vdt</image>
+	<key row="16" col="1" color="cyan">3</key>
+	<text row="14" col="7">Alien Wipeout</text>
+	<text row="15" col="7" color="cyan">Platformer, die &amp; retry</text>
+	<text row="16" col="7" color="green">Jeu vidéo - terminé</text>
 
 	<text row="19" col="2">Votre choix :</text>
 	<input row="19" col="16" length="2" lines="1" validwith="envoi repetition sommaire"/>
