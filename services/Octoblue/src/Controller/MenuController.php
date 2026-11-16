@@ -22,7 +22,6 @@ final class MenuController implements Controller {
      * @param ?string $parent route of the Sommaire key, null for the home menu
      */
     public function __construct(
-        private MiniPaviClient $client,
         private Page $page,
         private array $choices,
         private ?string $parent = null,
@@ -37,7 +36,7 @@ final class MenuController implements Controller {
             case self::STATE_INIT_INPUT:
                 return $this->initInput();
             case self::STATE_READ_INPUT:
-                return $this->readInput();
+                return $this->readInput($request);
             default:
                 throw new \RuntimeException('Invalid State');
         }
@@ -58,21 +57,21 @@ final class MenuController implements Controller {
         );
     }
 
-    private function readInput(): Response {
+    private function readInput(Request $request): Response {
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
             return $this->display();
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_SUMMARY) {
+        if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
             if ($this->parent === null) {
                 return $this->display();
             }
             return new ChangePage(self::STATE_INIT, [], $this->parent);
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_SEND) {
-            $choice = trim($this->client->contentAsString());
+        if ($request->key() == MiniPaviClient::KEY_SEND) {
+            $choice = trim($request->contentAsString());
 
             if ($choice === '') {
                 return $this->initInput(VdtHelper::writeLine0('Tapez un numéro puis Envoi'));
