@@ -78,6 +78,7 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. Framework issues 
 
 - **Syntax**: `php -l` on every changed file
   (`git diff --name-only main -- '*.php' | xargs -n1 php -l`).
+- **Style**: `composer cs` from `framework/`.
 - **Tests and static analysis**: once they exist (issue #17), run them from `framework/`
   (`composer test`, `composer analyse`), and add tests for the fixed behaviour.
 - **In the stack**: for anything that changes what a service shows or how it reacts, run
@@ -91,6 +92,9 @@ Say in the PR which of these checks were run, and which weren't.
 
 - PHP 8.2+, PSR-4 under `framework/src/`. Prefer `final` and `readonly` classes, enums over
   string constants, and typed parameters and returns.
-- Follow the style of the file you edit until the coding-style issue (#18) settles it
-  project-wide. Don't mix reformatting into a fix.
+- The framework's style is PER-CS with `declare(strict_types=1)`, short arrays and sorted
+  imports, enforced by PHP-CS-Fixer (`framework/.php-cs-fixer.dist.php`). From `framework/`,
+  run `composer install` once, then `composer cs` before committing (`composer cs-fix`
+  fixes). Don't mix reformatting into a fix.
+- Document classes and methods with PHPDoc (`/** ... */`, typed `@param` / `@return`).
 - Errors in page XML must give the file and line (`PageXmlException`), as they do now.
