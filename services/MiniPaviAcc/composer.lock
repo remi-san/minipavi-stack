@@ -48,7 +48,8 @@
                 "issues": "https://github.com/ludosevilla/minipaviCli/issues",
                 "source": "https://github.com/ludosevilla/minipaviCli/tree/1.1.1"
             },
-            "time": "2026-01-25T13:39:34+00:00"
+            "time": "2026-01-25T13:39:34+00:00",
+            "published-time": "2026-01-25T13:47:07+00:00"
         },
         {
             "name": "minipavi-stack/framework",
@@ -92,5 +93,5 @@
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
