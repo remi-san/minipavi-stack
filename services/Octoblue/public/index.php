@@ -28,7 +28,6 @@ $router = new Router();
 $router->addRoute(
 	HOME,
 	new MenuController(
-		$client,
 		$pageParser->parseFile("$config/pages/home.xml"),
 		['1' => 'about', '2' => GAMES, '3' => 'team', '4' => 'news', '5' => 'follow'],
 	)
@@ -36,7 +35,6 @@ $router->addRoute(
 $router->addRoute(
 	GAMES,
 	new MenuController(
-		$client,
 		$pageParser->parseFile("$config/pages/games.xml"),
 		['1' => 'twin-pine-falls', '2' => 'la-caverne-aux-mille-et-un-genies', '3' => 'alien-wipeout'],
 		HOME,
@@ -49,7 +47,6 @@ foreach (glob("$config/articles/*.xml") as $file) {
 	$router->addRoute(
 		basename($file, '.xml'),
 		new ArticleController(
-			$client,
 			$articlePage,
 			$articleParser->parseFile($file)
 		)

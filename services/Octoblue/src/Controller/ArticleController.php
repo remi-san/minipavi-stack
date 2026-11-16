@@ -27,7 +27,6 @@ final class ArticleController implements Controller {
     private array $pages;
 
     public function __construct(
-        private MiniPaviClient $client,
         private Page $page,
         private Article $article,
     ) {
@@ -59,7 +58,7 @@ final class ArticleController implements Controller {
             case self::STATE_INIT_INPUT:
                 return $this->initInput(self::getPageIndex($request));
             case self::STATE_READ_INPUT:
-                return $this->readInput(self::getPageIndex($request));
+                return $this->readInput($request, self::getPageIndex($request));
             default:
                 throw new \RuntimeException('Invalid State');
         }
@@ -84,17 +83,17 @@ final class ArticleController implements Controller {
         );
     }
 
-    private function readInput(int $pageIndex): Response {
+    private function readInput(Request $request, int $pageIndex): Response {
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
             return $this->display($pageIndex);
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_SUMMARY) {
+        if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
             return new ChangePage(self::STATE_INIT, [], $this->article->parent);
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_NEXT || $this->client->fctn() == MiniPaviClient::KEY_SEND) {
+        if ($request->key() == MiniPaviClient::KEY_NEXT || $request->key() == MiniPaviClient::KEY_SEND) {
             if ($pageIndex+1 < count($this->pages)) {
                 return $this->display($pageIndex+1);
             }
@@ -102,7 +101,7 @@ final class ArticleController implements Controller {
             return $this->initInput($pageIndex, VdtHelper::writeLine0('Dernière page'));
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_PREVIOUS) {
+        if ($request->key() == MiniPaviClient::KEY_PREVIOUS) {
             if ($pageIndex > 0) {
                 return $this->display($pageIndex-1);
             }
