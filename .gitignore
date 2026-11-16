@@ -1,3 +1,6 @@
 .env
 services/*/vendor/
 dist/
+framework/vendor/
+framework/composer.lock
+framework/.php-cs-fixer.cache
