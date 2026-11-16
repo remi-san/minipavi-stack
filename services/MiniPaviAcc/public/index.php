@@ -5,12 +5,12 @@ use MiniPaviAcc\Controller\DirectoryController;
 use MiniPaviAcc\Controller\IndexController;
 use MiniPaviAcc\Directory;
 use MiniPaviAcc\Directory\Parser\ServicesXmlParser;
-use MiniPaviService\ErrorLogLogger;
-use MiniPaviService\MiniPaviClient;
+use MiniPaviService\Core\Router;
+use MiniPaviService\Core\Service;
+use MiniPaviService\Gateway\MiniPaviClient;
+use MiniPaviService\Http\ServiceRunner;
+use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Page\Parser\PageXmlParser;
-use MiniPaviService\Router;
-use MiniPaviService\Service;
-use MiniPaviService\ServiceRunner;
 
 use function DI\create;
 use function DI\factory;
