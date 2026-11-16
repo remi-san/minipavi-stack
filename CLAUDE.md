@@ -80,7 +80,7 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. Framework issues 
   (`git diff --name-only main -- '*.php' | xargs -n1 php -l`).
 - **Style**: `composer cs` from `framework/`.
 - **Tests and static analysis**: from `framework/`, `composer test` (PHPUnit, `tests/`) and
-  `composer analyse` (PHPStan, level 6, no baseline). Add or update tests for the changed
+  `composer analyse` (PHPStan, level 9, no baseline). Add or update tests for the changed
   behaviour. A fix starts with a test that fails without it. CI runs `cs`, `analyse` and
   `test` on PHP 8.2–8.4 (`.github/workflows/framework.yml`); the PR must be green.
 - **Videotex output**: `tests/Vdt` compares `offset()` with golden files. After an intended
