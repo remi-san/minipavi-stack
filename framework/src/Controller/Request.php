@@ -1,25 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MiniPaviService\Controller;
 
 use MiniPaviService\Controller;
 
-class Request {
+readonly class Request
+{
     public function __construct(
         private string $state = Controller::STATE_INIT,
         private array $parameters = [],
-    ) {
-    }
+    ) {}
 
-    public function state(): string {
+    public function state(): string
+    {
         return $this->state;
     }
 
-    public function parameters(): array {
+    public function parameters(): array
+    {
         return $this->parameters;
     }
 
-    public function parameter(string $name) {
+    public function parameter(string $name): mixed
+    {
         return $this->parameters[$name] ?? null;
     }
 }

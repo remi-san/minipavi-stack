@@ -1,17 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MiniPaviService\Page\Template;
 
 /**
  * Part of a template: a display element, or an instruction (<foreach>, <if>)
  */
-interface Node {
-
-	/*****************
-	*** Display elements of this part for the variables of the scope
-	*** Throws TemplateException if it cannot be displayed
-	******************/
-
-	/** @return \MiniPaviService\Page\Display\Element[] */
-	public function elements(Scope $scope): array;
+interface Node
+{
+    /**
+     * Display elements of this part for the variables of the scope.
+     *
+     * @return \MiniPaviService\Page\Display\Element[]
+     * @throws TemplateException if it cannot be displayed
+     */
+    public function elements(Scope $scope): array;
 }
