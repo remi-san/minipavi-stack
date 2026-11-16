@@ -69,6 +69,6 @@ final class MenuController extends AbstractController {
 
     // Sends vdt, then reads the number of a choice
     private function askInput(string $vdt = ''): Response {
-        return Response::readInput($vdt, $this->page->readInput());
+        return Response::readInput($vdt, $this->page->inputCommand());
     }
 }
