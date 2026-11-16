@@ -17,7 +17,7 @@ error_reporting(E_ERROR);
 ini_set('display_errors',0);
 
 $client = new MiniPaviClient();
-$pageParser = new PageXmlParser($client);
+$pageParser = new PageXmlParser();
 
 $directory = new Directory(
 	(new ServicesXmlParser())
