@@ -236,6 +236,16 @@ service only does that when `EMULATOR_URL` is not set, as on such a server).
    the service, and a redirect would turn its POST into a GET. Only `public/index.php` runs;
    nothing else of the release is served.
 
+   nginx terminates TLS itself here, so the service knows when a request came over HTTPS. If
+   another reverse proxy terminates TLS in front of it, tell the service, with a
+   `fastcgi_param` next to the others: its public URL, or the proxy to trust for
+   `X-Forwarded-Proto`:
+
+   ```nginx
+   fastcgi_param SERVICE_URL https://minitel.example.com;
+   # or: fastcgi_param TRUSTED_PROXIES 10.0.0.1;
+   ```
+
 5. **Check** it: a browser opening <https://minitel.example.com/> lands on the minipavi.fr
    emulator with the service, and the gateway's first request gets a page:
 
