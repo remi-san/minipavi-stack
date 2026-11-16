@@ -20,7 +20,6 @@ final class IndexController implements Controller {
     // state: where the previous request left the controller (PHP forgets everything between
     // two requests of the gateway, so the caller keeps it in the user context)
     public function __construct(
-        private MiniPaviClient $client,
         private Page $page,
         private Directory $directory
     ) {
@@ -48,8 +47,8 @@ final class IndexController implements Controller {
     private function display(Request $request): Response {
         $vdt =PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.VDT_RESET_DRCS.$this->page->display();
 
-        if ($this->client->typeSocket() == 'other') {
-            $vdt.=VdtHelper::writeLine0("Connexion de ".$this->client->remoteAddr());
+        if ($request->terminal()->typeSocket() == 'other') {
+            $vdt.=VdtHelper::writeLine0("Connexion de ".$request->terminal()->remoteAddr());
         }
 
         return $this->initInput($request, $vdt);
@@ -60,21 +59,21 @@ final class IndexController implements Controller {
             self::STATE_READ_INPUT,
             [],
             $vdt ?? '',
-            $this->page->readInput($this->client->content())
+            $this->page->readInput($request->content())
         );
     }
 
     private function readInput(Request $request): Response {
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
             return $this->init($request);
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_GUIDE) {
+        if ($request->key() == MiniPaviClient::KEY_GUIDE) {
             return new ChangePage(self::STATE_INIT, [], DirectoryController::NAME);
         }
 
-        $contentUrl = $this->client->contentAsString();
+        $contentUrl = $request->contentAsString();
 
         if (\strlen($contentUrl)<2) {
             return $this->initInput($request, VdtHelper::writeLine0("Saisissez un code d'accès"));

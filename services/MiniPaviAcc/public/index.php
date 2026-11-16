@@ -29,7 +29,6 @@ $router = new Router();
 $router->addRoute(
 	IndexController::NAME,
 	new IndexController(
-		$client,
 		$pageParser->parseFile(dirname(__DIR__).'/config/pages/index.xml'),
 		$directory
 	)
@@ -37,7 +36,6 @@ $router->addRoute(
 $router->addRoute(
 	DirectoryController::NAME,
 	new DirectoryController(
-		$client,
 		$pageParser->parseFile(dirname(__DIR__).'/config/pages/directory.xml'),
 		$directory
 	)
