@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds a release of a service of services/ built on the framework, to run on a server with
-# PHP-FPM (8.2 or later, with mbstring and xml) and no Composer:
+# PHP-FPM (8.4 or later, with mbstring and xml) and no Composer:
 #
 #   deploy/build.sh Octoblue        ->  dist/Octoblue.tar.gz
 #
