@@ -23,7 +23,6 @@ final class DirectoryController implements Controller {
     // state, pageIndex: where the previous request left the controller (PHP forgets everything
     // between two requests of the gateway, so the caller keeps them in the user context)
     public function __construct(
-        private MiniPaviClient $client,
         private Page $page,
         private Directory $directory
     ) {
@@ -86,11 +85,11 @@ final class DirectoryController implements Controller {
     private function readInput(Request $request): Response {
         $page = self::getPageIndex($request);
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_REFRESH) {
+        if ($request->key() == MiniPaviClient::KEY_REFRESH) {
             return $this->init($request);
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_SUMMARY) {
+        if ($request->key() == MiniPaviClient::KEY_SUMMARY) {
             return new ChangePage(
                 self::STATE_INIT,
                 [],
@@ -98,7 +97,7 @@ final class DirectoryController implements Controller {
             );
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_NEXT) {
+        if ($request->key() == MiniPaviClient::KEY_NEXT) {
             if (self::SERVICES_PER_PAGE*($page+1) < $this->directory->count()) {
                 return $this->display($request, $page+1);
             }
@@ -106,15 +105,15 @@ final class DirectoryController implements Controller {
             return $this->initInput($request, VdtHelper::writeLine0('Dernière page'));
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_PREVIOUS) {
+        if ($request->key() == MiniPaviClient::KEY_PREVIOUS) {
             if ($page > 0) {
                 return $this->display($request, $page-1);
             }
             return $this->initInput($request, VdtHelper::writeLine0('Première page'));
         }
 
-        if ($this->client->fctn() == MiniPaviClient::KEY_SEND) {
-            $service = $this->directory->getService(trim($this->client->content()[0] ?? ''));
+        if ($request->key() == MiniPaviClient::KEY_SEND) {
+            $service = $this->directory->getService(trim($request->content()[0] ?? ''));
 
             if ($service === null) {
                 return $this->initInput($request, VdtHelper::writeLine0("Service inexistant"));
