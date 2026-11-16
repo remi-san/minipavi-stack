@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0c5500b3c3f562d97043f939ae35d663",
+    "content-hash": "bbf483e064c0449cb980d5317cdb0f3a",
     "packages": [
         {
             "name": "laravel/serializable-closure",
@@ -112,59 +112,6 @@
             },
             "time": "2026-01-25T13:39:34+00:00",
             "published-time": "2026-01-25T13:47:07+00:00"
-        },
-        {
-            "name": "minipavi-stack/framework",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../../framework",
-                "reference": "0aa51d5d23a724216f2f27ebf118036f102b4efd"
-            },
-            "require": {
-                "ext-mbstring": "*",
-                "ext-simplexml": "*",
-                "ludosevilla/minipavi-cli": "^1.1.1",
-                "php": ">=8.2",
-                "psr/log": "^3.0"
-            },
-            "require-dev": {
-                "friendsofphp/php-cs-fixer": "^3.95",
-                "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^11.5"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "MiniPaviService\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "MiniPaviService\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse"
-                ],
-                "cs": [
-                    "php-cs-fixer check --diff"
-                ],
-                "cs-fix": [
-                    "php-cs-fixer fix"
-                ]
-            },
-            "license": [
-                "GPL-3.0-or-later"
-            ],
-            "description": "Framework for Minitel services on MiniPavi: XML pages and templates, controllers, routing",
-            "transport-options": {
-                "relative": true
-            }
         },
         {
             "name": "php-di/invoker",
@@ -400,13 +347,66 @@
             },
             "time": "2024-09-11T13:17:53+00:00",
             "published-time": "2024-09-11T13:21:14+00:00"
+        },
+        {
+            "name": "remi-san/minipavi-service",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../../framework",
+                "reference": "28ca14a99aaa3552464e4d284c4d4346f81b1f3a"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
+                "ludosevilla/minipavi-cli": "^1.1.1",
+                "php": ">=8.2",
+                "psr/log": "^3.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^11.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MiniPaviService\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "MiniPaviService\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse"
+                ],
+                "cs": [
+                    "php-cs-fixer check --diff"
+                ],
+                "cs-fix": [
+                    "php-cs-fixer fix"
+                ]
+            },
+            "license": [
+                "GPL-3.0-or-later"
+            ],
+            "description": "Framework for Minitel services on MiniPavi: XML pages and templates, controllers, routing",
+            "transport-options": {
+                "relative": true
+            }
         }
     ],
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "minipavi-stack/framework": 20
+        "remi-san/minipavi-service": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,
