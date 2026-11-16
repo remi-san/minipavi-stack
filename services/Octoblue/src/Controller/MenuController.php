@@ -7,6 +7,7 @@ use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\FunctionKey;
 use MiniPaviService\Page;
+use MiniPaviService\Vdt\Protocol;
 use MiniPaviService\Vdt\VdtHelper;
 
 /**
@@ -27,7 +28,7 @@ final class MenuController extends AbstractController {
     }
 
     protected function onDisplay(Request $request): Response {
-        $vdt = PRO_MIN.PRO_LOCALECHO_OFF.PRO_ROULEAU_OFF.$this->page->display();
+        $vdt = Protocol::KEYBOARD_LOWERCASE.Protocol::LOCAL_ECHO_OFF.Protocol::SCROLL_OFF.$this->page->display();
 
         return $this->askInput($vdt);
     }
@@ -68,6 +69,6 @@ final class MenuController extends AbstractController {
 
     // Sends vdt, then reads the number of a choice
     private function askInput(string $vdt = ''): Response {
-        return Response::readInput($vdt, $this->page->readInput());
+        return Response::readInput($vdt, $this->page->inputCommand());
     }
 }
