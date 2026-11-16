@@ -1,0 +1,96 @@
+# CLAUDE.md
+
+## What this project is
+
+The main part of this repository is **the framework in `framework/`**: a PHP 8.2 library
+(namespace `MiniPaviService`, package `minipavi-stack/framework`) for writing Minitel services
+behind a MiniPavi gateway. It provides XML pages and templates, controllers, routing, the user
+context, and Videotex (`.vdt`) handling. Its README (`framework/README.md`) documents the API
+and the page XML format. Keep the README up to date when behaviour or the XML format changes.
+
+The rest supports the framework or uses it:
+
+| Path | Role |
+|---|---|
+| `services/MiniPaviAcc/`, `services/MyService/` | Services built on the framework. They use it as a Composer `path` repository, symlinked into their `vendor/`, so framework changes apply to them right away. |
+| `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/`, `deploy/` | Local MiniPavi stack (gateway, emulator, services) and deployment |
+| `tool/vdt-offset` | Command-line wrapper around `Vdt::offset()` |
+
+The services are the framework's real users. Before changing a framework API, check how they
+call it (`grep -rn` in `services/*/src` and `services/*/public`), and update them in the same
+branch.
+
+## Workflow for fixing an issue
+
+Work is tracked in GitHub issues on `remi-san/minipavi-stack`. Framework issues are prefixed with
+`framework:`. For each issue:
+
+1. **Read the issue** (`gh issue view <n>`) and the code it points to. If the proposal no longer
+   matches the code, or the issue is ambiguous, say so before starting.
+2. **Create a branch from an up-to-date `main`**. Never commit to `main` directly.
+   ```sh
+   git switch main && git pull --ff-only
+   git switch -c <type>/<issue-number>-<short-slug>   # e.g. fix/1-change-page-state
+   ```
+   Fix one issue per branch.
+3. **Make small commits** that follow the Karma convention (below). Each commit does one
+   thing and leaves the code working. A refactoring, a behaviour change, and the docs update are
+   separate commits.
+4. **Verify** before pushing (see [Checking a change](#checking-a-change)).
+5. **Push and open a PR** against `main`:
+   ```sh
+   git push -u origin HEAD
+   gh pr create --base main --title "<karma-style title>" --body "..."
+   ```
+   The PR body states what changed and why, how it was checked, and any follow-up. It ends with
+   `Closes #<n>`. Don't merge the PR: the user reviews and merges it.
+
+## Commit messages: Karma convention
+
+```
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+- **type**:
+  - `feat`: new feature
+  - `fix`: bug fix
+  - `docs`: documentation only
+  - `style`: formatting, no code change
+  - `refactor`: neither a fix nor a feature
+  - `perf`: performance
+  - `test`: tests
+  - `chore`: build, tooling, dependencies
+- **scope**: the part touched, e.g. `framework`, `vdt`, `page`, `router`, `context`, `minipaviacc`,
+  `myservice`, `docker`.
+- **subject**: imperative, present tense, lowercase, no final period, about 70 characters at
+  most. For example, `fix(context): fall back to the default route when it is missing`.
+- **body** (optional): why the change was made and how it differs from before, wrapped at 72
+  columns.
+- **footer**: `Refs #<n>` on intermediate commits, and `Closes #<n>` on the commit that
+  resolves the issue (if the PR body doesn't already say it). Put `BREAKING CHANGE: ...` there
+  when a public framework API changes.
+
+## Checking a change
+
+- **Syntax**: `php -l` on every changed file
+  (`git diff --name-only main -- '*.php' | xargs -n1 php -l`).
+- **Tests and static analysis**: once they exist (issue #17), run them from `framework/`
+  (`composer test`, `composer analyse`), and add tests for the fixed behaviour.
+- **In the stack**: for anything that changes what a service shows or how it reacts, run
+  `docker compose up -d --build services`. Then open <http://localhost:8081/> (MiniPaviAcc,
+  code `myservice` for MyService) and go through the affected screens. Check
+  `docker compose logs services` for errors.
+
+Say in the PR which of these checks were run, and which weren't.
+
+## Code conventions
+
+- PHP 8.2+, PSR-4 under `framework/src/`. Prefer `final` and `readonly` classes, enums over
+  string constants, and typed parameters and returns.
+- Follow the style of the file you edit until the coding-style issue (#18) settles it
+  project-wide. Don't mix reformatting into a fix.
+- Errors in page XML must give the file and line (`PageXmlException`), as they do now.
