@@ -236,7 +236,7 @@ $psr17 = new Psr17Factory();
   |---|---|---|
   | `Response::display($vdt)` | sends Videotex content to the gateway; the next key comes back to this controller | `ControllerState::ReadInput` |
   | `Response::readInput($vdt, $command)` | sends content and the command reading the page's input field (`Page::inputCommand()`) to the gateway | `ControllerState::ReadInput` |
-  | `Response::goTo($route, $parameters)` | switches to another controller, which runs at once: at `ControllerState::Init`, with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset | `ControllerState::Init` |
+  | `Response::goTo($route, $parameters)` | switches to another controller, which runs at once: at `ControllerState::Init`, with `$parameters` (a `Parameters` object, or none), without the user's input; this controller is reset. `$route` must be one of its `routeTargets()` (below) | `ControllerState::Init` |
   | `Response::connectTo($url, $vdt)` | sends the user to another service, as a new connection (`CallMode::Connect`) | `ControllerState::Init` |
 
   Every response but `goTo()` answers the gateway and ends the request. The state and
@@ -282,6 +282,12 @@ $psr17 = new Psr17Factory();
       public function parametersType(): string
       {
           return NoParameters::class;
+      }
+
+      // Where it may go (Response::goTo())
+      public function routeTargets(): array
+      {
+          return ['help'];
       }
 
       // Shows the screen (onInit() and onInitInput() do the same, unless overridden)
@@ -367,6 +373,8 @@ $psr17 = new Psr17Factory();
     (`ControllerState::Init` for an `AbstractController`);
   - `parametersType()`: the class of its parameters, implementing `Parameters`
     (`NoParameters` for none);
+  - `routeTargets()`: the routes it may go to with `Response::goTo()` (`[]` for none; required,
+    `AbstractController` included);
 
   and gets them typed: `Request<TState, TParameters>`, `$request->state()` and
   `$request->parameters()`. Its responses keep a case of its enum and an object of its class
@@ -408,6 +416,11 @@ $psr17 = new Psr17Factory();
           return DirectoryParameters::class;
       }
 
+      public function routeTargets(): array
+      {
+          return [];
+      }
+
       public function run(Request $request): Response
       {
           $page = $request->parameters()->page;          // DirectoryParameters
@@ -432,6 +445,16 @@ $psr17 = new Psr17Factory();
   routes that don't run: they must not use the controller's properties, so that lazy
   controllers stay unbuilt.
 
+- <a id="route-validation"></a>**Validated routes.** Routes are strings, so each controller
+  declares where it may go (`routeTargets()`, which may use its properties, e.g. a menu's
+  choices from its config). **`Router::validate()`** (or `Service::validateRoutes()`) checks
+  that the default route is set and is a route, and so is every declared target, and throws
+  one `LogicException` listing every problem. It builds every controller, so it isn't run
+  per request: `ServiceTester` runs it, so a service's tests fail first on a typo (e.g. an
+  Octoblue article whose `parent` isn't a route). At runtime, a `Response::goTo()` to a
+  route its controller doesn't declare is an error (logged, the generic error on line 0), so
+  the declarations can't drift from the code.
+
 - The `FCTN_*` constants of `GatewayRequest` name the connection codes of `Request::key()`
   (`CNX`, `DIRECTCNX`, `FIN`).
 
@@ -441,7 +464,8 @@ $psr17 = new Psr17Factory();
 in a PHPUnit test (PHPUnit is suggested by the framework, not required: add it to the
 service's `require-dev`). It runs the service on requests built in memory, gives the context
 of each answer back with the next request, and plays every answer since the connection on a
-simulated `Screen`, as the Minitel keeps what isn't cleared:
+simulated `Screen`, as the Minitel keeps what isn't cleared. It first validates the service's
+routes (`Service::validateRoutes()`):
 
 ```php
 $tester = new ServiceTester(new Service($router, $messages));   // optionally, a Terminal
