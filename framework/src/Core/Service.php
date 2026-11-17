@@ -13,8 +13,10 @@ use Psr\Log\NullLogger;
 
 /**
  * Answers a request of the gateway: restores the context, and runs the controller of its route
- * until a response answers the gateway. Without I/O: reading the request and sending the answer
- * are the gateway client's (MiniPaviClient), run by ServiceRunner.
+ * until a response answers the gateway (RequestFlow). It owns the context: it keeps the state
+ * and parameters of each response, then the response says what comes next, through a Flow.
+ * Without I/O: reading the request and sending the answer are the gateway client's
+ * (MiniPaviClient), run by ServiceRunner.
  */
 final class Service
 {
@@ -65,8 +67,10 @@ final class Service
     {
         $this->logger->error('Error serving the request: ' . $error->getMessage(), ['exception' => $error]);
         try {
-            return Response::display(VdtHelper::writeLine0($this->errorMessage))
-                ->execute(new Context($this->router->defaultRoute()));
+            // The context keeps nothing: the default controller starts at STATE_INIT
+            $flow = new RequestFlow($this->router, new Context($this->router->defaultRoute()), new Terminal(), self::MAX_PAGE_CHANGES);
+
+            return Response::display(VdtHelper::writeLine0($this->errorMessage))->continueWith($flow);
         } catch (\Throwable $e) {
             $this->logger->critical('Cannot answer the error: ' . $e->getMessage(), ['exception' => $e]);
 
@@ -114,25 +118,6 @@ final class Service
             $content = [];
         }
 
-        $routes = [$context->route()];
-        while (true) {
-            $controller = $this->router->route($context->route());
-            $response = $controller->run($context->getRequest($key, $content, $terminal));
-
-            $context->update($response);
-
-            $answer = $response->execute($context);
-            if ($answer !== null) {
-                return $answer;
-            }
-            // The next controller didn't get the input: it was for this one
-            $key = '';
-            $content = [];
-
-            $routes[] = $context->route();
-            if (\count($routes) > self::MAX_PAGE_CHANGES + 1) {
-                throw new \LogicException('Too many page changes in one request (more than ' . self::MAX_PAGE_CHANGES . '): ' . implode(' → ', $routes));
-            }
-        }
+        return (new RequestFlow($this->router, $context, $terminal, self::MAX_PAGE_CHANGES))->run($key, $content);
     }
 }

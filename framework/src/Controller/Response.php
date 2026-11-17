@@ -9,13 +9,14 @@ use MiniPaviService\Controller\Response\ChangePage;
 use MiniPaviService\Controller\Response\DisplayPage;
 use MiniPaviService\Controller\Response\RunCommand;
 use MiniPaviService\Controller\Response\RunExternalService;
-use MiniPaviService\Core\Context;
 use MiniPaviService\Gateway\GatewayAnswer;
 use MiniPaviService\Page\InputCommand;
 
 /**
- * What a controller returns: what to do now (execute()), and the state and parameters it
- * keeps for its next run, in the context.
+ * What a controller returns: the state and parameters it keeps for its next run, in the
+ * context, and what comes next (continueWith()). Responses are readonly and don't change the
+ * context: the runtime keeps their state and parameters, then they say what comes next
+ * through a Flow.
  *
  * The named constructors give each response the state it usually keeps: read the next
  * input after showing something, start again after leaving. Pass $state or $parameters
@@ -76,11 +77,11 @@ abstract readonly class Response
     }
 
     /**
-     * Does what the response says, once the context has the state and parameters it keeps
-     * (Context::update()): the answer to the gateway, ending the request, or null to go on
-     * (e.g. ChangePage, which runs another controller)
+     * What comes next, once the context keeps this response's state and parameters: answer
+     * the gateway (Flow::answer()) or run another controller (Flow::goTo()); gives the answer
+     * the request ends with
      */
-    abstract public function execute(Context $context): ?GatewayAnswer;
+    abstract public function continueWith(Flow $flow): GatewayAnswer;
 
     public function state(): string
     {

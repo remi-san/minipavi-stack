@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Controller\Response;
 
 use MiniPaviService\Controller;
+use MiniPaviService\Controller\Flow;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Core\Context;
 use MiniPaviService\Gateway\GatewayAnswer;
 
 /**
@@ -17,21 +17,18 @@ use MiniPaviService\Gateway\GatewayAnswer;
 final readonly class ChangePage extends Response
 {
     /**
+     * @param string $route route of the target controller
      * @param array<string, mixed> $targetParameters parameters of the target controller
      */
     public function __construct(
-        private string $route,
-        private array $targetParameters = [],
+        public string $route,
+        public array $targetParameters = [],
     ) {
         parent::__construct(Controller::STATE_INIT, []);
     }
 
-    public function execute(Context $context): ?GatewayAnswer
+    public function continueWith(Flow $flow): GatewayAnswer
     {
-        $context->changeRoute($this->route);
-        $context->resetState();
-        $context->updateParameters($this->targetParameters);
-
-        return null;
+        return $flow->goTo($this->route, $this->targetParameters);
     }
 }

@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Controller\Response;
 
+use MiniPaviService\Controller\Flow;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Core\Context;
 use MiniPaviService\Gateway\GatewayAnswer;
 
+/**
+ * Sends Videotex content to the gateway; the next key comes back to this controller
+ */
 final readonly class DisplayPage extends Response
 {
     /**
      * @param array<string, mixed> $parameters
+     * @param string $vdt Videotex content
      */
     public function __construct(
         string $state,
@@ -21,8 +25,8 @@ final readonly class DisplayPage extends Response
         parent::__construct($state, $parameters);
     }
 
-    public function execute(Context $context): GatewayAnswer
+    public function continueWith(Flow $flow): GatewayAnswer
     {
-        return new GatewayAnswer($this->vdt, $context->serialize());
+        return $flow->answer($this->vdt);
     }
 }
