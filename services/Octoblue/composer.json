@@ -11,8 +11,20 @@
         "remi-san/minipavi-service": "*@dev",
         "php-di/php-di": "^7.1"
     },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
     "autoload": {
         "psr-4": { "Octoblue\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Octoblue\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "scripts-descriptions": {
+        "test": "Runs the functional tests (framework's ServiceTester)"
     },
     "config": {
         "sort-packages": true
