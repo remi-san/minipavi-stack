@@ -9,10 +9,13 @@ use MiniPaviService\Http\EmulatorConfig;
 use MiniPaviService\Http\EmulatorRedirect;
 use MiniPaviService\Http\Kernel;
 use MiniPaviService\Http\RequestUrl;
+use MiniPaviService\Http\ResponseEmitter;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Http\WithUrls;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
 // Only this public/ folder is served by Apache, the rest is in the parent folder
 require __DIR__.'/../vendor/autoload.php';
@@ -31,6 +34,9 @@ $service = new Service($container->get(Router::class), $container->get(Messages:
 // The Kernel reads the HTTP request and sends the response. The service's URLs are computed
 // once (WithUrls); the gateway's requests run the service with MiniPavi's client, browsers
 // asking ?web=true with the HTML one, and other browsers are sent to the emulator
+// The request is converted to PSR-7 with Nyholm's factories
+$psr17 = new Psr17Factory();
+
 (new Kernel(new WithUrls(
 	new Dispatcher(
 		new ServiceRunner($service, new MiniPaviClient(), $logger),
@@ -39,4 +45,4 @@ $service = new Service($container->get(Router::class), $container->get(Messages:
 		$logger,
 	),
 	$container->get(RequestUrl::class),
-)))->run();
+), new PsrHttpFactory($psr17, $psr17, $psr17, $psr17), new ResponseEmitter()))->run();
