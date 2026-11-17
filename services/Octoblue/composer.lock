@@ -590,7 +590,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../framework",
-                "reference": "018b9bc4a46ab07a98b6280c5a1cf1815cac94a9"
+                "reference": "8889791063fb2314d86415abfd1519e5564709d2"
             },
             "require": {
                 "ext-mbstring": "*",
@@ -612,6 +612,9 @@
             "suggest": {
                 "phpunit/phpunit": "For Testing\\ServiceTester, functional tests of a service (^11.5)"
             },
+            "bin": [
+                "bin/minipavi"
+            ],
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -2749,5 +2752,5 @@
         "php": ">=8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
