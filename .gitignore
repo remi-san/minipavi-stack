@@ -3,6 +3,5 @@ services/*/vendor/
 dist/
 framework/vendor/
 framework/composer.lock
-framework/.php-cs-fixer.cache
 framework/.phpunit.cache/
 services/*/.phpunit.cache/

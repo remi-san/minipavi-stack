@@ -75,7 +75,9 @@ final class PageXsdTest extends TestCase
               <input/>
             </page>
             XML];
-        yield 'messages' => ['<page type="static"><message name="page.last">Fin de l\'article</message><message name="endkey">Fin</message></page>'];
+        yield 'messages' => [
+            '<page type="static"><message name="page.last">Fin de l\'article</message><message name="endkey">Fin</message></page>',
+        ];
         yield 'Minitel setup' => ['<page type="static" keyboard="lowercase" echo="off" scroll="on"/>'];
         yield 'schema location' => [<<<'XML'
             <page type="static" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -93,7 +95,8 @@ final class PageXsdTest extends TestCase
 
     public function testFixturePagesAreValid(): void
     {
-        $files = glob(self::FIXTURES . '/*.xml') ?: [];
+        $files = glob(self::FIXTURES . '/*.xml');
+        $files = $files === false ? [] : $files;
         self::assertNotEmpty($files);
         foreach ($files as $file) {
             self::assertSame([], self::errors((string) file_get_contents($file)), $file);
@@ -106,15 +109,20 @@ final class PageXsdTest extends TestCase
     public static function invalidPages(): iterable
     {
         foreach (PageXmlParserTest::invalidPages() as $name => [$xml]) {
-            if ($name !== 'invalid XML') {
-                yield $name => [$xml, !\in_array($name, self::PARSER_ONLY, true)];
+            if ($name === 'invalid XML') {
+                continue;
             }
+
+            yield $name => [$xml, !\in_array($name, self::PARSER_ONLY, true)];
         }
         yield 'unknown attribute' => ['<page type="static"><text bold="yes">x</text></page>', true];
         yield 'col 0' => ['<page type="static"><text col="0">x</text></page>', true];
         yield 'signed number' => ['<page type="static"><text row="+1">x</text></page>', true];
         yield 'input in an if' => ['<page type="template"><if test="a"><input/></if></page>', true];
-        yield 'endkey in an if in a loop' => ['<page type="template"><foreach items="a" as="b"><if test="c"><endkey/></if></foreach></page>', true];
+        yield 'endkey in an if in a loop' => [
+            '<page type="template"><foreach items="a" as="b"><if test="c"><endkey/></if></foreach></page>',
+            true,
+        ];
         yield 'foreach without items' => ['<page type="template"><foreach as="b"/></page>', true];
         yield 'line of two characters' => ['<page type="static"><line char="=="/></page>', true];
         yield 'empty validwith' => ['<page type="static"><input validwith=""/></page>', true];
@@ -123,7 +131,13 @@ final class PageXsdTest extends TestCase
     #[DataProvider('invalidPages')]
     public function testPageRefusedByTheParserIsInvalid(string $xml, bool $refusedBySchema): void
     {
-        self::assertSame($refusedBySchema, self::errors($xml) !== [], $refusedBySchema ? 'the schema should refuse it' : 'the schema can\'t refuse it: remove it from PARSER_ONLY');
+        self::assertSame(
+            $refusedBySchema,
+            self::errors($xml) !== [],
+            $refusedBySchema
+                ? 'the schema should refuse it'
+                : 'the schema can\'t refuse it: remove it from PARSER_ONLY',
+        );
     }
 
     public function testValuesAreThoseOfTheParser(): void
@@ -133,7 +147,7 @@ final class PageXsdTest extends TestCase
         self::assertSame(array_column(Keyboard::cases(), 'value'), self::enumeration('keyboard'));
         self::assertSame(array_column(LocalEcho::cases(), 'value'), self::enumeration('onOff'));
         self::assertSame(array_column(Scroll::cases(), 'value'), self::enumeration('onOff'));
-        $keys = array_map(fn(FunctionKey $key) => $key->xmlName(), FunctionKey::cases());
+        $keys = array_map(static fn(FunctionKey $key) => $key->xmlName(), FunctionKey::cases());
         sort($keys);
         $schemaKeys = self::enumeration('functionKey');
         sort($schemaKeys);
@@ -144,7 +158,10 @@ final class PageXsdTest extends TestCase
     {
         $xpath = self::schema();
         $names = [];
-        foreach ($xpath->query('//xs:group[@name="displayElement"]//xs:element/@name | //xs:element[@name="page"]//xs:element/@name') ?: [] as $name) {
+        $nodes = $xpath->query(
+            '//xs:group[@name="displayElement"]//xs:element/@name | //xs:element[@name="page"]//xs:element/@name',
+        );
+        foreach ($nodes === false ? [] : $nodes as $name) {
             $names[] = $name->nodeValue;
         }
         $expected = [...ElementFactory::TAGS, 'input', 'foreach', 'if', 'message'];
@@ -167,7 +184,7 @@ final class PageXsdTest extends TestCase
         if ($document->loadXML($xml)) {
             $document->schemaValidate(self::SCHEMA);
         }
-        $errors = array_map(fn(\LibXMLError $error) => trim($error->message), libxml_get_errors());
+        $errors = array_map(static fn(\LibXMLError $error) => trim($error->message), libxml_get_errors());
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
@@ -193,7 +210,8 @@ final class PageXsdTest extends TestCase
     private static function enumeration(string $type): array
     {
         $values = [];
-        foreach (self::schema()->query("//xs:simpleType[@name=\"$type\"]//xs:enumeration/@value") ?: [] as $value) {
+        $nodes = self::schema()->query("//xs:simpleType[@name=\"{$type}\"]//xs:enumeration/@value");
+        foreach ($nodes === false ? [] : $nodes as $value) {
             $values[] = (string) $value->nodeValue;
         }
 

@@ -34,11 +34,12 @@ jobs:
       - name: Install
         run: composer install --no-interaction --no-progress
 
-      - name: Coding style
+      # Mago (mago.toml): its formatter, then its linter and analyzer
+      - name: Formatting
         run: composer cs
 
-      - name: Static analysis
-        run: composer analyse -- --no-progress
+      - name: Lint and static analysis
+        run: composer analyse
 
       - name: Tests
         run: composer test

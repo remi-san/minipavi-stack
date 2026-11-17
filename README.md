@@ -180,7 +180,8 @@ Then, in `services/MyService/`:
 | `src/Controller/HomeController.php` | the home screen's logic |
 | `tests/HomeTest.php` | a user's session, with the framework's `ServiceTester` (`composer test`) |
 
-`composer lint` checks its pages. Rename it in `composer.json` (`name`, and the `App\`
+`composer lint` checks its pages, `composer cs` and `composer analyse` its code (Mago's
+formatter, linter and analyzer, `mago.toml`). Rename it in `composer.json` (`name`, and the `App\`
 namespace if you wish). To reach it from the Minitel, add it to
 `services/MiniPaviAcc/config/services.xml` (code and URL `http://services/MyService/`), or
 make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`). The `Skeleton`

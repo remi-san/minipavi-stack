@@ -31,7 +31,8 @@ final class PreviewCommandTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->dir . '/*') ?: [] as $file) {
+        $files = glob($this->dir . '/*');
+        foreach ($files === false ? [] : $files as $file) {
             unlink($file);
         }
         rmdir($this->dir);
@@ -47,12 +48,18 @@ final class PreviewCommandTest extends TestCase
 
     public function testPrintsATemplateWithItsData(): void
     {
-        $this->write('list.xml', '<page type="template"><foreach items="games" as="game" row="3"><text>{{game.name}}</text></foreach></page>');
+        $this->write(
+            'list.xml',
+            '<page type="template"><foreach items="games" as="game" row="3"><text>{{game.name}}</text></foreach></page>',
+        );
         $this->write('data.json', '{"games": [{"name": "Alien Wipeout"}, {"name": "Twin Pine Falls"}]}');
 
         self::assertSame(Command::SUCCESS, $this->preview([$this->dir . '/list.xml', $this->dir . '/data.json']));
         $rows = explode("\n", $this->tester->getDisplay());
-        self::assertSame([' 3|Alien Wipeout                           |', ' 4|Twin Pine Falls                         |'], [$rows[3], $rows[4]]);
+        self::assertSame([
+            ' 3|Alien Wipeout                           |',
+            ' 4|Twin Pine Falls                         |',
+        ], [$rows[3], $rows[4]]);
     }
 
     public function testReadsThePageWithTheMessagesOfTheService(): void
@@ -60,7 +67,11 @@ final class PreviewCommandTest extends TestCase
         $this->write('messages.xml', '<messages><message name="greeting">Hello</message></messages>');
         $this->write('page.xml', '<page type="static"><message name="greeting">Hi</message><text>x</text></page>');
 
-        self::assertSame(Command::SUCCESS, $this->preview(['--messages', $this->dir . '/messages.xml', $this->dir . '/page.xml']));
+        self::assertSame(Command::SUCCESS, $this->preview([
+            '--messages',
+            $this->dir . '/messages.xml',
+            $this->dir . '/page.xml',
+        ]));
     }
 
     /**
@@ -68,8 +79,16 @@ final class PreviewCommandTest extends TestCase
      */
     public static function failures(): iterable
     {
-        yield 'page error' => ["<page type=\"static\">\n<text color=\"purple\">x</text></page>", '{}', 'page.xml line 2: <text>: '];
-        yield 'missing variable' => ['<page type="template"><text>{{title}}</text></page>', '{}', 'page.xml line 1: <text>: unknown variable {{title}}'];
+        yield 'page error' => [
+            "<page type=\"static\">\n<text color=\"purple\">x</text></page>",
+            '{}',
+            'page.xml line 2: <text>: ',
+        ];
+        yield 'missing variable' => [
+            '<page type="template"><text>{{title}}</text></page>',
+            '{}',
+            'page.xml line 1: <text>: unknown variable {{title}}',
+        ];
         yield 'data not JSON' => ['<page type="static"/>', '{', 'data.json: Syntax error'];
         yield 'data not an object' => ['<page type="static"/>', '[1, 2]', 'data.json: not a JSON object'];
     }
@@ -109,9 +128,11 @@ final class PreviewCommandTest extends TestCase
             $arguments = \array_slice($arguments, 2);
         }
         foreach (['page', 'data'] as $i => $name) {
-            if (isset($arguments[$i])) {
-                $input[$name] = $arguments[$i];
+            if (!isset($arguments[$i])) {
+                continue;
             }
+
+            $input[$name] = $arguments[$i];
         }
 
         return $this->tester->execute($input, ['capture_stderr_separately' => true]);
@@ -119,6 +140,6 @@ final class PreviewCommandTest extends TestCase
 
     private function write(string $file, string $content): void
     {
-        file_put_contents("{$this->dir}/$file", $content);
+        file_put_contents("{$this->dir}/{$file}", $content);
     }
 }
