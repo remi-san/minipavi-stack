@@ -19,14 +19,26 @@ use MiniPaviService\Controller\Response;
  */
 final readonly class CallbackController implements Controller
 {
+    /** @var list<string> */
+    private array $routeTargets;
+
     /**
      * @param class-string<TParameters> $parametersType
      * @param \Closure(Request<ControllerState, TParameters>): Response $run
+     * @param string ...$routeTargets routes run may go to
      */
     public function __construct(
         private string $parametersType,
         private \Closure $run,
-    ) {}
+        string ...$routeTargets,
+    ) {
+        $this->routeTargets = array_values($routeTargets);
+    }
+
+    public function routeTargets(): array
+    {
+        return $this->routeTargets;
+    }
 
     public function initialState(): ControllerState
     {

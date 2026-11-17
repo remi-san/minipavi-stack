@@ -54,6 +54,45 @@ final class RouterTest extends TestCase
         $router->defaultRoute();
     }
 
+    public function testValidRoutes(): void
+    {
+        $router = new Router('home');
+        $router->addRoute('home', self::controller('menu'));
+        $router->addRoute('menu', self::controller('home', 'menu'));
+
+        $this->expectNotToPerformAssertions();
+
+        $router->validate();
+    }
+
+    public function testValidationListsEveryProblem(): void
+    {
+        $router = new Router('hme');
+        $router->addRoute('home', self::controller('menu', 'help'));
+        $router->addRoute('menu', self::controller('hme'));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage(<<<'TXT'
+            Invalid routes (routes: home, menu):
+            - the default route "hme" is not a route
+            - route "home" may go to "help", which is not a route
+            - route "menu" may go to "hme", which is not a route
+            TXT);
+
+        $router->validate();
+    }
+
+    public function testValidationNeedsADefaultRoute(): void
+    {
+        $router = new Router();
+        $router->addRoute('home', self::controller());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('- no default route: call Router::setDefaultRoute()');
+
+        $router->validate();
+    }
+
     public function testUnknownRouteIsNamed(): void
     {
         $router = new Router();
@@ -66,10 +105,12 @@ final class RouterTest extends TestCase
     }
 
     /**
+     * @param string ...$routeTargets routes it may go to
+     *
      * @return CallbackController<NoParameters>
      */
-    private static function controller(): CallbackController
+    private static function controller(string ...$routeTargets): CallbackController
     {
-        return new CallbackController(NoParameters::class, fn(Request $request) => throw new \LogicException('not run'));
+        return new CallbackController(NoParameters::class, fn(Request $request) => throw new \LogicException('not run'), ...$routeTargets);
     }
 }

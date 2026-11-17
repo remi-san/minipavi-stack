@@ -18,6 +18,7 @@ use MiniPaviService\Controller\State;
  *
  * initialState() and parametersType() must not use the controller's properties: the context
  * calls them for routes that don't run, and a lazy controller must stay unbuilt.
+ * routeTargets() may: it is asked of the running controller, and by Router::validate().
  *
  * @template TState of State
  * @template TParameters of Parameters
@@ -38,6 +39,14 @@ interface Controller
      * @return class-string<TParameters>
      */
     public function parametersType(): string;
+
+    /**
+     * Routes run() may go to (Response::goTo()), [] for none: Router::validate() checks they
+     * are routes, and going to another one is an error
+     *
+     * @return list<string>
+     */
+    public function routeTargets(): array;
 
     /**
      * @param Request<TState, TParameters> $request

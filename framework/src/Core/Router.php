@@ -67,6 +67,34 @@ final class Router
         return $this->defaultRoute;
     }
 
+    /**
+     * Checks the routes before they are used, e.g. in the service's tests (ServiceTester): the
+     * default route is set and is a route, and so is every route a controller may go to
+     * (Controller::routeTargets()). Builds every controller.
+     *
+     * @throws \LogicException listing every problem found
+     */
+    public function validate(): void
+    {
+        $problems = [];
+        if ($this->defaultRoute === null) {
+            $problems[] = 'no default route: call Router::setDefaultRoute()';
+        } elseif (!$this->has($this->defaultRoute)) {
+            $problems[] = "the default route \"$this->defaultRoute\" is not a route";
+        }
+        foreach ($this->routes as $name => $route) {
+            foreach ($route->targets() as $target) {
+                if (!$this->has($target)) {
+                    $problems[] = "route \"$name\" may go to \"$target\", which is not a route";
+                }
+            }
+        }
+
+        if ($problems !== []) {
+            throw new \LogicException("Invalid routes (routes: {$this->names()}):\n- " . implode("\n- ", $problems));
+        }
+    }
+
     private function names(): string
     {
         return implode(', ', array_keys($this->routes));

@@ -26,6 +26,16 @@ final readonly class Route
     ) {}
 
     /**
+     * Routes its controller may go to (Controller::routeTargets())
+     *
+     * @return list<string>
+     */
+    public function targets(): array
+    {
+        return $this->controller->routeTargets();
+    }
+
+    /**
      * Context of the route as it starts: the initial state, the defaults of the parameters
      *
      * @return RouteContext<TState, TParameters>

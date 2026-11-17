@@ -48,14 +48,16 @@ final class ServiceTest extends TestCase
         $this->router = new Router();
         $this->router->addRoute('menu', $this->controller('menu', NoParameters::class, fn(Request $request) => $request->key() === 'ENVOI'
             ? Response::goTo('directory', new PageParameters(1))
-            : Response::display(new Vdt('menu'))));
+            : Response::display(new Vdt('menu')), 'directory'));
         $this->router->addRoute('directory', $this->controller('directory', PageParameters::class, fn(Request $request) => $request->state() === ControllerState::ReadInput
             ? Response::display(Vdt::text('code ' . $request->contentAsString()))
             : Response::display(new Vdt('directory'), parameters: new PageParameters(2))));
         $this->router->addRoute('broken', $this->controller('broken', NoParameters::class, fn(Request $request) => throw new \RuntimeException('Template data missing')));
         // Two controllers changing to each other
-        $this->router->addRoute('ping', $this->controller('ping', NoParameters::class, fn(Request $request) => Response::goTo('pong')));
-        $this->router->addRoute('pong', $this->controller('pong', NoParameters::class, fn(Request $request) => Response::goTo('ping')));
+        $this->router->addRoute('ping', $this->controller('ping', NoParameters::class, fn(Request $request) => Response::goTo('pong'), 'pong'));
+        $this->router->addRoute('pong', $this->controller('pong', NoParameters::class, fn(Request $request) => Response::goTo('ping'), 'ping'));
+        // Goes to a route it doesn't declare
+        $this->router->addRoute('stray', $this->controller('stray', NoParameters::class, fn(Request $request) => Response::goTo('directory')));
         // Keeps parameters of another class than it declares
         $this->router->addRoute('mistyped', $this->controller('mistyped', NoParameters::class, fn(Request $request) => Response::display(new Vdt('x'), parameters: new PageParameters(1))));
         $this->router->setDefaultRoute('menu');
@@ -260,6 +262,23 @@ final class ServiceTest extends TestCase
         self::assertSame('{"route":"answer","states":{"answer":"display"},"parameters":{"answer":{"page":1}}}', $answer->context);
     }
 
+    public function testGoingToARouteTheControllerDoesntDeclareIsAnError(): void
+    {
+        $answer = $this->handle(new GatewayRequest('ENVOI', [], '{"route":"stray","states":{},"parameters":{}}'));
+
+        self::assertSame(self::errorLine0(), $this->contentOf($answer));
+        self::assertSame('Error serving the request: Route "stray" goes to "directory", which its controller doesn\'t declare (routeTargets(): )', $this->logger->records[0][1] ?? null);
+        // Not run
+        self::assertArrayNotHasKey('directory', $this->requests);
+    }
+
+    public function testValidatesItsRoutes(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        (new Service($this->router, Messages::defaults()))->validateRoutes();
+    }
+
     public function testKeepingParametersOfAnotherClassIsAnError(): void
     {
         $answer = $this->handle(new GatewayRequest('ENVOI', [], '{"route":"mistyped","states":{},"parameters":{}}'));
@@ -282,16 +301,17 @@ final class ServiceTest extends TestCase
      *
      * @param class-string<TParameters> $parametersType
      * @param \Closure(Request<ControllerState, TParameters>): Response $run
+     * @param string ...$routeTargets routes run may go to
      *
      * @return CallbackController<TParameters>
      */
-    private function controller(string $route, string $parametersType, \Closure $run): CallbackController
+    private function controller(string $route, string $parametersType, \Closure $run, string ...$routeTargets): CallbackController
     {
         return new CallbackController($parametersType, function (Request $request) use ($route, $run): Response {
             $this->requests[$route][] = $request;
 
             return $run($request);
-        });
+        }, ...$routeTargets);
     }
 
     /**

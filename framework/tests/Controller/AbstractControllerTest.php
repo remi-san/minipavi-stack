@@ -44,6 +44,11 @@ final class AbstractControllerTest extends TestCase
     public function testInitAndInitInputCanBeOverridden(): void
     {
         $controller = new /** @extends AbstractController<NoParameters> */ class extends AbstractController {
+            public function routeTargets(): array
+            {
+                return [];
+            }
+
             public function parametersType(): string
             {
                 return NoParameters::class;
@@ -77,6 +82,11 @@ final class AbstractControllerTest extends TestCase
     public function testGetsItsParametersTyped(): void
     {
         $controller = new /** @extends AbstractController<PageParameters> */ class extends AbstractController {
+            public function routeTargets(): array
+            {
+                return [];
+            }
+
             public function parametersType(): string
             {
                 return PageParameters::class;
@@ -103,6 +113,11 @@ final class AbstractControllerTest extends TestCase
     private static function controller(): AbstractController
     {
         return new /** @extends AbstractController<NoParameters> */ class extends AbstractController {
+            public function routeTargets(): array
+            {
+                return [];
+            }
+
             public function parametersType(): string
             {
                 return NoParameters::class;

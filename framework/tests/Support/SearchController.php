@@ -27,6 +27,11 @@ final class SearchController implements Controller
         return PageParameters::class;
     }
 
+    public function routeTargets(): array
+    {
+        return [];
+    }
+
     public function run(Request $request): Response
     {
         return Response::display(Vdt::text($request->state()->value . ' ' . $request->parameters()->page), SearchState::ReadQuery);

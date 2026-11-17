@@ -32,6 +32,11 @@ final class ArticleController extends PaginatedController {
         $this->pages = (new Layout(self::COL, self::WIDTH, self::LINES_PER_PAGE))->pages($article);
     }
 
+    // Sommaire goes back to its parent
+    public function routeTargets(): array {
+        return [$this->article->parent];
+    }
+
     // The items are the pages laid out, one per page
     protected function itemCount(): int {
         return count($this->pages);

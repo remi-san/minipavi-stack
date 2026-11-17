@@ -112,6 +112,16 @@ final class Service
     }
 
     /**
+     * Checks the service's routes (Router::validate())
+     *
+     * @throws \LogicException listing every problem found
+     */
+    public function validateRoutes(): void
+    {
+        $this->router->validate();
+    }
+
+    /**
      * Context sent with a previous answer (GatewayResponse::$context), typed with the
      * declarations of this service's controllers (Context::unserialize())
      *

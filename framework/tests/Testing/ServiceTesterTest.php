@@ -37,7 +37,7 @@ final class ServiceTesterTest extends TestCase
             '2' => Response::goTo('directory'),
             'ext' => Response::connectTo('https://example.org/', VdtHelper::writeLine0('Connexion…')),
             default => Response::display(Vdt::join(VdtHelper::clearScreen(), VdtHelper::setPos(1, 1), Vdt::text('MENU'))),
-        }));
+        }, 'directory'));
         $router->addRoute('directory', $this->controller(fn(Request $request) => $request->functionKey() === FunctionKey::Next
             ? Response::display(VdtHelper::writeLine0('Dernière page'))
             : Response::display(Vdt::join(VdtHelper::clearScreen(), VdtHelper::setPos(1, 2), Vdt::text('Annuaire')))));
@@ -119,19 +119,32 @@ final class ServiceTesterTest extends TestCase
         $this->tester->press(FunctionKey::Send);
     }
 
+    public function testFailsOnInvalidRoutesFirst(): void
+    {
+        $router = new Router();
+        $router->addRoute('menu', $this->controller(fn(Request $request) => Response::goTo('drectory'), 'drectory'));
+        $router->setDefaultRoute('menu');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('route "menu" may go to "drectory", which is not a route');
+
+        new ServiceTester(new Service($router, Messages::defaults()));
+    }
+
     /**
      * Controller without parameters, recording the requests it runs on, in $this->requests
      *
      * @param \Closure(Request<ControllerState, NoParameters>): Response $run
+     * @param string ...$routeTargets routes run may go to
      *
      * @return CallbackController<NoParameters>
      */
-    private function controller(\Closure $run): CallbackController
+    private function controller(\Closure $run, string ...$routeTargets): CallbackController
     {
         return new CallbackController(NoParameters::class, function (Request $request) use ($run): Response {
             $this->requests[] = $request;
 
             return $run($request);
-        });
+        }, ...$routeTargets);
     }
 }

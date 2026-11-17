@@ -27,6 +27,11 @@ final class ListController extends PaginatedController
         parent::__construct($page);
     }
 
+    public function routeTargets(): array
+    {
+        return ['menu'];
+    }
+
     protected function itemCount(): int
     {
         return \count($this->items);

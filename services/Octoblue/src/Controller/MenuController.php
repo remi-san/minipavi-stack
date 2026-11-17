@@ -35,6 +35,11 @@ final class MenuController extends AbstractController {
     ) {
     }
 
+    // Its choices, and its parent
+    public function routeTargets(): array {
+        return array_values(array_unique([...array_values($this->choices), ...($this->parent === null ? [] : [$this->parent])]));
+    }
+
     protected function onDisplay(Request $request): Response {
         $vdt = $this->page->display($request->terminal());
 

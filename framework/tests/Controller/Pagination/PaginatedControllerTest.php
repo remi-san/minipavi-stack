@@ -39,7 +39,7 @@ final class PaginatedControllerTest extends TestCase
         $this->router = new Router();
         $this->router->addRoute('menu', new CallbackController(NoParameters::class, fn(Request $request) => $request->key() === 'ENVOI'
             ? Response::goTo('list')
-            : Response::display(new Vdt('MENU'))));
+            : Response::display(new Vdt('MENU')), 'list'));
         $this->router->setDefaultRoute('menu');
     }
 

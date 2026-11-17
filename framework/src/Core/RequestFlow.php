@@ -52,8 +52,16 @@ final class RequestFlow implements Flow
         return new GatewayResponse($vdt, $this->context->serialize(), $next, $command?->toArray(), $directCall);
     }
 
+    /**
+     * @throws \LogicException if the controller didn't declare route (Controller::routeTargets()),
+     *                         or after too many page changes
+     */
     public function goTo(string $route, ?Parameters $parameters = null): GatewayResponse
     {
+        $targets = $this->context->routeTargets();
+        if (!\in_array($route, $targets, true)) {
+            throw new \LogicException("Route \"{$this->context->route()}\" goes to \"$route\", which its controller doesn't declare (routeTargets(): " . implode(', ', $targets) . ')');
+        }
         if (\count($this->routes) > $this->maxPageChanges) {
             throw new \LogicException('Too many page changes in one request (more than ' . $this->maxPageChanges . '): ' . implode(' → ', [...$this->routes, $route]));
         }

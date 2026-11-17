@@ -81,6 +81,16 @@ final class Context
     }
 
     /**
+     * Routes the controller of the current route may go to (Controller::routeTargets())
+     *
+     * @return list<string>
+     */
+    public function routeTargets(): array
+    {
+        return $this->router->route($this->route)->targets();
+    }
+
+    /**
      * Starts again at route, as a new connection: without what the routes kept
      */
     public function restart(string $route): void

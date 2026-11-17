@@ -25,6 +25,10 @@ final class IndexController extends AbstractController {
 
     public const NAME = 'home';
 
+    public function routeTargets(): array {
+        return [DirectoryController::NAME];
+    }
+
     public function __construct(
         private Page $page,
         private Directory $directory

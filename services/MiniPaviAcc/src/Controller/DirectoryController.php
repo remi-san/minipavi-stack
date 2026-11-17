@@ -30,6 +30,10 @@ final class DirectoryController extends PaginatedController {
         parent::__construct($page);
     }
 
+    public function routeTargets(): array {
+        return [IndexController::NAME];
+    }
+
     protected function itemCount(): int {
         return $this->directory->count();
     }

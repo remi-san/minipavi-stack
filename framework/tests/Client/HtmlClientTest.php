@@ -192,7 +192,7 @@ final class HtmlClientTest extends TestCase
         $router = new Router();
         $router->addRoute('home', new CallbackController(NoParameters::class, fn(Request $request) => $request->functionKey() === FunctionKey::Send
             ? Response::goTo('games')
-            : Response::display(VdtHelper::clearScreen()->append(VdtHelper::setPos(1, 1), Vdt::text('HOME')))));
+            : Response::display(VdtHelper::clearScreen()->append(VdtHelper::setPos(1, 1), Vdt::text('HOME'))), 'games'));
         $router->addRoute('games', new CallbackController(NoParameters::class, fn(Request $request) => Response::display(VdtHelper::clearScreen()->append(VdtHelper::setPos(1, 1), Vdt::text('GAMES ' . $request->contentAsString())))));
         $router->setDefaultRoute('home');
         $runner = new ServiceRunner(new Service($router, Messages::defaults(), new MemoryLogger()), self::client());

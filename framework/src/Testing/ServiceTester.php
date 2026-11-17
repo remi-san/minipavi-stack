@@ -39,10 +39,15 @@ final class ServiceTester
     /** @var list<string> text typed for the next key, one string per line */
     private array $typed = [];
 
+    /**
+     * @throws \LogicException if the service's routes are invalid (Service::validateRoutes()):
+     *                         a test of the service fails on them first
+     */
     public function __construct(
         private Service $service,
         private Terminal $terminal = new Terminal(),
     ) {
+        $service->validateRoutes();
         $this->vdt = new Vdt();
     }
 
