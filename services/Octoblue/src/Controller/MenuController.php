@@ -3,10 +3,10 @@
 namespace Octoblue\Controller;
 
 use MiniPaviService\Controller\AbstractController;
-use MiniPaviService\Controller\NoParameters;
+use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Core\FunctionKey;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
 use Octoblue\OctoblueMessage;

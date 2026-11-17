@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace MiniPaviAcc\Tests;
 
-use MiniPaviService\Core\FunctionKey;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
-use MiniPaviService\Core\Terminal;
+use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Testing\ServiceTester;
-use MiniPaviService\Vdt\Keyboard;
-use MiniPaviService\Vdt\LocalEcho;
-use MiniPaviService\Vdt\Scroll;
+use MiniPaviService\Minitel\Keyboard;
+use MiniPaviService\Minitel\LocalEcho;
+use MiniPaviService\Minitel\Scroll;
 use PHPUnit\Framework\TestCase;
 
 /**

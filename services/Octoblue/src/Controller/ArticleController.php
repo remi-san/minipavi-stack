@@ -2,11 +2,11 @@
 
 namespace Octoblue\Controller;
 
-use MiniPaviService\Controller\PaginatedController;
-use MiniPaviService\Controller\Paginator;
+use MiniPaviService\Controller\Pagination\PaginatedController;
+use MiniPaviService\Controller\Pagination\Paginator;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
-use MiniPaviService\Core\FunctionKey;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
 
