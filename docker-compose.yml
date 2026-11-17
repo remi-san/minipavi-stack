@@ -72,6 +72,8 @@ services:
     environment:
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
+      # Key signing the context the services send to the gateway
+      CONTEXT_SECRET: ${CONTEXT_SECRET:-LocalContextSecret}
     depends_on:
       composer: { condition: service_completed_successfully }
 
