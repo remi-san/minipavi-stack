@@ -2,13 +2,13 @@
 
 namespace MiniPaviAcc\Controller;
 
-use MiniPaviService\Controller\PaginatedController;
-use MiniPaviService\Controller\Paginator;
+use MiniPaviService\Controller\Pagination\PaginatedController;
+use MiniPaviService\Controller\Pagination\Paginator;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviAcc\AccMessage;
 use MiniPaviAcc\Directory;
-use MiniPaviService\Core\FunctionKey;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
 
