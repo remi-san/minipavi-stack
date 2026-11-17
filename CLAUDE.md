@@ -80,9 +80,10 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. Framework issues 
 
 - **Syntax**: `php -l` on every changed file
   (`git diff --name-only main -- '*.php' | xargs -n1 php -l`).
-- **Style**: `composer cs` from `framework/`.
+- **Formatting**: `composer cs` from `framework/` (Mago's formatter).
 - **Tests and static analysis**: from `framework/`, `composer test` (PHPUnit, `tests/`) and
-  `composer analyse` (PHPStan, level 10, no baseline). Add or update tests for the changed
+  `composer analyse` (Mago's linter and analyzer, `mago.toml`, failing on any issue, no
+  baseline). Add or update tests for the changed
   behaviour. A fix starts with a test that fails without it. CI runs `cs`, `analyse` and
   `test` on PHP 8.2–8.5 (`.github/workflows/framework.yml`); the PR must be green.
 - **Services**: from each `services/<name>/`, `composer install` once, then `composer test`
@@ -103,9 +104,13 @@ Say in the PR which of these checks were run, and which weren't.
 
 - PHP 8.2+, PSR-4 under `framework/src/`. Prefer `final` and `readonly` classes, enums over
   string constants, and typed parameters and returns.
-- The framework's style is PER-CS with `declare(strict_types=1)`, short arrays and sorted
-  imports, enforced by PHP-CS-Fixer (`framework/.php-cs-fixer.dist.php`). From `framework/`,
-  run `composer install` once, then `composer cs` before committing (`composer cs-fix`
-  fixes). Don't mix reformatting into a fix.
+- The framework's style is Mago's formatter (PER Coding Style), with
+  `declare(strict_types=1)`. From `framework/`, run `composer install` once, then
+  `composer cs` before committing (`composer cs-fix` formats). Don't mix reformatting into a
+  fix. The skeleton is checked the same way, in a service created from it (`Skeleton`
+  workflow).
+- Don't turn off or ignore a Mago rule to make an issue go away: fix the code. When a rule
+  conflicts with a convention, or Mago's analyzer can't follow correct code, say why in
+  `mago.toml`, ignoring it only in the files concerned.
 - Document classes and methods with PHPDoc (`/** ... */`, typed `@param` / `@return`).
 - Errors in page XML must give the file and line (`PageXmlException`), as they do now.
