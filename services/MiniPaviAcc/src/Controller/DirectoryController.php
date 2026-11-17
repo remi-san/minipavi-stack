@@ -11,7 +11,14 @@ use MiniPaviService\Page;
 use MiniPaviService\Vdt\Protocol;
 use MiniPaviService\Vdt\VdtHelper;
 
+/**
+ * @extends AbstractController<DirectoryParameters>
+ */
 final class DirectoryController extends AbstractController {
+
+    public function parametersType(): string {
+        return DirectoryParameters::class;
+    }
 
     public const NAME = 'directory';
 
@@ -102,6 +109,6 @@ final class DirectoryController extends AbstractController {
     }
 
     private static function getPageIndex(Request $request): int {
-        return $request->parametersAs(DirectoryParameters::class)->page;
+        return $request->parameters()->page;
     }
 }

@@ -14,8 +14,14 @@ use MiniPaviService\Vdt\VdtHelper;
 /**
  * Text screen: an article, shown one page at a time in the template config/pages/article.xml.
  * Suite (or Envoi) and Retour change page, Sommaire goes back to the article's parent.
+ *
+ * @extends AbstractController<ArticleParameters>
  */
 final class ArticleController extends AbstractController {
+
+    public function parametersType(): string {
+        return ArticleParameters::class;
+    }
 
     // Text area of config/pages/article.xml: from column 2, rows 6 to 21
     public const COL = 2;
@@ -102,6 +108,6 @@ final class ArticleController extends AbstractController {
     }
 
     private static function getPageIndex(Request $request): int {
-        return $request->parametersAs(ArticleParameters::class)->page;
+        return $request->parameters()->page;
     }
 }

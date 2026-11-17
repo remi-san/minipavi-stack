@@ -3,6 +3,7 @@
 namespace Octoblue\Controller;
 
 use MiniPaviService\Controller\AbstractController;
+use MiniPaviService\Controller\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Core\FunctionKey;
@@ -13,8 +14,14 @@ use MiniPaviService\Vdt\VdtHelper;
 /**
  * Menu screen: a static page listing numbered choices, and an input where the user types
  * one of them, then Envoi. Sommaire goes back to the parent menu, if any.
+ *
+ * @extends AbstractController<NoParameters>
  */
 final class MenuController extends AbstractController {
+
+    public function parametersType(): string {
+        return NoParameters::class;
+    }
 
     /**
      * @param array<string, string> $choices route to open for each choice the user can type
