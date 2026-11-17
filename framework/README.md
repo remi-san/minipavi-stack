@@ -6,7 +6,7 @@ official [`ludosevilla/minipavi-cli`](https://packagist.org/packages/ludosevilla
 - **Pages** described in XML: static, or templates with placeholders, loops and conditions
 - **Controllers**, one per screen, each a small state machine returning **responses**
 - A **router** and a **context** keeping each controller's state between requests
-- A **service without I/O**: it answers a `GatewayRequest` with a `GatewayAnswer`, which
+- A **service without I/O**: it answers a `GatewayRequest` with a `GatewayResponse`, which
   `MiniPaviClient` reads from and sends to the gateway, through the static `MiniPaviCli`
 - **`Vdt`**, to read Videotex content (e.g. pictures made with a Videotex editor) and move it on the screen
 
@@ -29,7 +29,7 @@ which depend on nothing above them):
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
 | `Minitel\` | the user's terminal: `Terminal`, its `FunctionKey`s, and its settings (`Keyboard`, `LocalEcho`, `Scroll`) |
 | `Vdt\` | Videotex: codes, reading, moving and playing Videotex content (`Screen`) |
-| `Gateway\` | the requests and answers the service handles (`GatewayRequest`, `GatewayAnswer`, `CallMode`), and the `Client` interface reading and sending them |
+| `Gateway\` | the requests and answers the service handles (`GatewayRequest`, `GatewayResponse`, `CallMode`), and the `Client` interface reading and sending them |
 | `Client\` | the clients: `MiniPaviClient` for the MiniPavi gateway, `HtmlClient` for a browser (`?web=true`) |
 | `Http\` | the entry point for the web server, on PSR-7 / PSR-15: `Kernel`, `ResponseEmitter`, `EmptyHttpResponse`, `Dispatcher`, `ServiceRunner`; in `Url\`, the request's URLs (`RequestUrl`, `UrlAttribute`, `WithUrls`); in `Emulator\`, the emulator browsers are sent to (`EmulatorConfig`, `EmulatorRedirect`) |
 | `Log\` | `ErrorLogLogger` |
@@ -92,7 +92,7 @@ $psr17 = new Psr17Factory();
 (new Kernel(new WithUrls(
     new Dispatcher(
         new ServiceRunner($service, new MiniPaviClient(), $logger),
-        new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT)), $logger),
+        new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $messages), $logger),
         new EmulatorRedirect($emulator, $logger),
         $logger,
     ),
@@ -141,20 +141,36 @@ $psr17 = new Psr17Factory();
 - **`ServiceRunner`** runs the service for an HTTP request, through a client
   (`Gateway\Client`, in `Client\`) translating between HTTP and the service's values: the
   client turns the HTTP request into a `GatewayRequest`, the service answers it, and the client
-  turns the `GatewayAnswer` into the HTTP response. A request that can't be read is answered
+  turns the `GatewayResponse` into the HTTP response. What the client needs to answer, besides what the service
+  gets, is its state (`Gateway\ClientState`): read with the HTTP request, kept in the
+  `GatewayRequest` (`$clientState`), and given back to the client with it. A client without
+  any uses the null object `NoClientState`, as requests built in memory do. A request that can't be read is answered
   as an error (see `Service`). Two clients:
   - **`MiniPaviClient`**, for the MiniPavi gateway, through `MiniPaviCli` used unchanged: it
     reads the gateway's request itself, and writes the answer itself, so the HTTP response is an
     `EmptyHttpResponse`;
-  - **`HtmlClient`**, for a browser: it asks for the default route's first screen, as on a
-    connection, or with `?route=games` for that route's screen (its controller at its initial
+  - **`HtmlClient`**, for a browser: it shows the service's screen as an HTML page
+    (`Vdt\HtmlRenderer`), and lets the user navigate it as on a Minitel. The first request is a
+    connection, or with `?route=games` a request on that route (its controller at its initial
     state; a route the service doesn't have starts again at the default route, as for any
-    context), and gives the answer as an HTML page (`Vdt\HtmlRenderer`). No interaction, no
-    gateway: just the Videotex interpreted, in the Minitel's colours, with double sizes, inverse
-    video, underlining, blinking and mosaic pixels, drawn as MiniPavi's emulator does, in
-    self-contained HTML (inline CSS, no JavaScript). The text is drawn with the Minitel font of
-    [Minitel-Canvas](https://github.com/Zigazou/Minitel-Canvas) (CC0, in `resources/fonts`),
-    embedded in the page (`HtmlRenderer::MINITEL_FONT`).
+    context). The page is a form posting back to its URL:
+    - the answer's **input field** (`InputTxt`, `InputMsg`) over the screen, at its position
+      and size, one input per line;
+    - the 8 **function keys** under the screen, in the Minitel's 2 × 4 layout, those the
+      input doesn't accept (`validwith`) disabled; Enter in a field presses Envoi;
+    - hidden, the context of the answer, its input command, and the **screen so far**: an
+      answer drawing part of the screen (e.g. "Dernière page" on line 0) is drawn over it, as
+      on a Minitel (kept from its last clear screen). The page's screen and command come back
+      with the key as the client's state (`HtmlPageState`).
+
+    A key that would **leave the service** (an answer whose next URL is another one, as
+    `Response::connectTo()`) is blocked: the page stays as it was, with
+    `FrameworkMessage::WebLeave` on line 0. The key labels and that error are messages
+    (`key.send`, `key.next`…, `web.leave`). The screen is drawn in the Minitel's colours, with
+    double sizes, inverse video, underlining, blinking and mosaic pixels, as MiniPavi's
+    emulator does, in self-contained HTML (inline CSS, no JavaScript). The text is drawn with the
+    Minitel font of [Minitel-Canvas](https://github.com/Zigazou/Minitel-Canvas) (CC0, in
+    `resources/fonts`), embedded in the page (`HtmlRenderer::MINITEL_FONT`).
 - **`EmulatorRedirect`** sends other browsers to an emulator that opens the service
   (`EmulatorConfig`): with an emulator configured (`EMULATOR_URL`, the local stack), that
   emulator and the gateway `GATEWAY_URL`, which reaches the service at
@@ -162,7 +178,7 @@ $psr17 = new Psr17Factory();
   with the URL the browser asked for. `EmulatorConfig::fromValues()` takes those values, read
   from the environment in the service's container.
 - **`Service`** answers a request of the gateway, without I/O:
-  `$service->handle(GatewayRequest): ?GatewayAnswer` (null for a disconnection, which has
+  `$service->handle(GatewayRequest): ?GatewayResponse` (null for a disconnection, which has
   nothing to answer). It restores the `Context`, and runs the controller of the current route
   until a response answers the gateway. `Service` owns the context: it keeps the state and
   parameters a response gives for its controller, then the response says what comes next,
@@ -175,7 +191,7 @@ $psr17 = new Psr17Factory();
   [Messages](#messages)): their next function key starts again at the default route.
 - **`GatewayRequest`** is what the gateway sends: `key` (the function key, or a connection
   code), `content` (the text typed), `context` (given back from the previous answer) and
-  `terminal`. **`GatewayAnswer`** is what is sent back: `vdt`, `context`, `next` (the URL the
+  `terminal`. **`GatewayResponse`** is what is sent back: `vdt`, `context`, `next` (the URL the
   gateway calls next, null for this service's), `command` (e.g. an input command),
   `directCall` (a `CallMode`, to call `next` at once) and `echo`. Both are plain values, so a
   service can be tested, or run elsewhere than PHP's web server, without `MiniPaviCli`.
@@ -219,7 +235,7 @@ $psr17 = new Psr17Factory();
   DirectoryParameters(2))`. The classes behind them
   (`DisplayPage`, `RunCommand`, `ChangePage`, `RunExternalService`) can also be built directly.
   They are readonly, and don't change the context. Once `Service` has kept a response's
-  state and parameters, it calls `continueWith(Flow $flow): GatewayAnswer`, where the
+  state and parameters, it calls `continueWith(Flow $flow): GatewayResponse`, where the
   response says what comes next: `$flow->answer($vdt, $command, $next, $directCall)` ends
   the request with that answer to the gateway, and `$flow->goTo($route, $parameters)` runs
   another controller and gives its answer. A response of your own extends `Response` and
@@ -233,7 +249,7 @@ $psr17 = new Psr17Factory();
           parent::__construct(ControllerState::ReadInput, null);
       }
 
-      public function continueWith(Flow $flow): GatewayAnswer
+      public function continueWith(Flow $flow): GatewayResponse
       {
           return $flow->answer(VdtHelper::clearScreen()->append($this->vdt));
       }
@@ -432,7 +448,7 @@ $tester->connect()->assertRoute('home')->assertScreenContains('OCTOBLUE')
   (`Screen::text()`); `assertRoute()` the route the user's next key goes to, and
   `assertConnectsTo($url)` a connection to another service (`Response::connectTo()`). A
   failed assertion shows the screen.
-- `screen()`, `answer()` (the last `GatewayAnswer`) and `context()` give the rest, for
+- `screen()`, `answer()` (the last `GatewayResponse`) and `context()` give the rest, for
   other assertions.
 
 To test the service as it is served, build its `Service` from the same wiring as its
@@ -445,7 +461,7 @@ Text shown on the Minitel is not written in the code: it is read from messages f
 
 - **Names** are enum cases implementing `Message\Message`, whose value is the name in the
   files: `FrameworkMessage` for the framework's (`error`, `page.first`, `page.last`,
-  `endkey`, `endkey.shift`), and an enum of its own for a service's.
+  `endkey`, `endkey.shift`, and for the HTML view the key labels `key.*` and `web.leave`), and an enum of its own for a service's.
 - **Texts** come from `config/messages.xml` in the framework (its defaults,
   `Messages::defaults()`), then the service's messages file over them, then a page's
   `<message>` over those, for that page. A text can have `{{placeholders}}`.
@@ -551,7 +567,7 @@ format changes, change `page.xsd` with the parser.
 ## Videotex content
 
 Videotex goes through the framework as a **`Vdt` value**, never as a string: pages display
-one (`Page::display()`), responses and `Flow::answer()` take one, and `GatewayAnswer` holds
+one (`Page::display()`), responses and `Flow::answer()` take one, and `GatewayResponse` holds
 one. Only the gateway client (`MiniPaviClient::send()`) turns it into bytes. Text and
 Videotex can't be mixed up:
 
