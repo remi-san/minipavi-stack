@@ -6,6 +6,7 @@ use MiniPaviService\Controller\PaginatedController;
 use MiniPaviService\Controller\Paginator;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
+use MiniPaviAcc\AccMessage;
 use MiniPaviAcc\Directory;
 use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Page;
@@ -54,10 +55,10 @@ final class DirectoryController extends PaginatedController {
             $service = $this->directory->getService(trim($request->content()[0] ?? ''));
 
             if ($service === null) {
-                return $this->stay($paginator, VdtHelper::writeLine0("Service inexistant"));
+                return $this->stay($paginator, VdtHelper::writeLine0($this->page->message(AccMessage::UnknownService)));
             }
 
-            return Response::connectTo($service->url, VdtHelper::writeLine0("Cnx en cours. Cnx/Fin pour revenir."));
+            return Response::connectTo($service->url, VdtHelper::writeLine0($this->page->message(AccMessage::Connecting)));
         }
 
         return $this->stay($paginator);

@@ -7,6 +7,8 @@ namespace MiniPaviAcc\Tests;
 use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Terminal;
+use MiniPaviService\Message\Messages;
 use MiniPaviService\Testing\ServiceTester;
 use MiniPaviService\Vdt\Keyboard;
 use MiniPaviService\Vdt\LocalEcho;
@@ -23,7 +25,7 @@ final class MiniPaviAccTest extends TestCase
     protected function setUp(): void
     {
         $container = require __DIR__ . '/../config/container.php';
-        $this->tester = new ServiceTester(new Service($container->get(Router::class)));
+        $this->tester = new ServiceTester(new Service($container->get(Router::class), messages: $container->get(Messages::class)));
     }
 
     public function testConnectionShowsTheHomePage(): void
@@ -37,6 +39,14 @@ final class MiniPaviAccTest extends TestCase
     {
         // Lowercase, no local echo (the gateway shows what is typed), no scroll
         self::assertStringContainsString(Keyboard::Lowercase->sequence() . LocalEcho::Off->sequence() . Scroll::Off->sequence(), $this->tester->connect()->answer()->vdt);
+    }
+
+    public function testPhoneConnectionShowsTheCaller(): void
+    {
+        $container = require __DIR__ . '/../config/container.php';
+        $tester = new ServiceTester(new Service($container->get(Router::class), messages: $container->get(Messages::class)), new Terminal('CALLFROM 0102030405', 'other', '???'));
+
+        $tester->connect()->assertLine0('Connexion de CALLFROM 0102030405');
     }
 
     public function testCodeOfAServiceConnectsToIt(): void

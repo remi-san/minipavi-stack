@@ -9,6 +9,10 @@ use MiniPaviAcc\Controller\IndexController;
 use MiniPaviAcc\Directory;
 use MiniPaviAcc\Directory\Parser\ServicesXmlParser;
 use MiniPaviService\Core\Router;
+use MiniPaviService\Message\FrameworkMessage;
+use MiniPaviService\Message\Messages;
+use MiniPaviService\Message\MessagesXmlParser;
+use MiniPaviAcc\AccMessage;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use function DI\create;
 use function DI\factory;
@@ -19,6 +23,14 @@ $config = __DIR__;
 // Controllers are lazy: the router gets proxies, and a controller is only built, and its page
 // parsed, when its route runs (PHP 8.4's native lazy objects); the directory is read once
 return (new ContainerBuilder())->addDefinitions([
+	// The texts shown on screen: config/messages.xml over the framework's, checked to have every
+	// message of the framework and of the service
+	Messages::class => factory(fn() => (new MessagesXmlParser())
+		->parseFile("$config/messages.xml", Messages::defaults())
+		->check(FrameworkMessage::class, AccMessage::class)),
+	// Pages redefine those messages for their screen
+	PageXmlParser::class => create()->constructor(get(Messages::class)),
+
 	'services' => factory([ServicesXmlParser::class, 'parseFile'])->parameter('file', "$config/services.xml"),
 	Directory::class => create()->constructor(get('services')),
 
