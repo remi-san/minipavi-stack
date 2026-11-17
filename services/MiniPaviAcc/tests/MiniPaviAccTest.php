@@ -8,6 +8,9 @@ use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Testing\ServiceTester;
+use MiniPaviService\Vdt\Keyboard;
+use MiniPaviService\Vdt\LocalEcho;
+use MiniPaviService\Vdt\Scroll;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,6 +31,12 @@ final class MiniPaviAccTest extends TestCase
         $this->tester->connect()->assertRoute('home')
             ->assertScreenContains('Passerelle de la Belbézienne')
             ->assertScreenContains('Code ou URL du service');
+    }
+
+    public function testSetsUpTheMinitelForTyping(): void
+    {
+        // Lowercase, no local echo (the gateway shows what is typed), no scroll
+        self::assertStringContainsString(Keyboard::Lowercase->sequence() . LocalEcho::Off->sequence() . Scroll::Off->sequence(), $this->tester->connect()->answer()->vdt);
     }
 
     public function testCodeOfAServiceConnectsToIt(): void

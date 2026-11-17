@@ -4,7 +4,7 @@ List of the games of the Octoblue service. The page format is documented in
 framework/README.md. The choices typed in the <input> are mapped to the game articles
 in public/index.php.
 -->
-<page type="static"
+<page type="static" keyboard="lowercase" echo="off" scroll="off"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="../../vendor/remi-san/minipavi-service/schema/page.xsd">
 	<text row="1" bg="blue" fill="yes"> OCTOBLUE STUDIO</text>

@@ -8,6 +8,9 @@ use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Testing\ServiceTester;
+use MiniPaviService\Vdt\Keyboard;
+use MiniPaviService\Vdt\LocalEcho;
+use MiniPaviService\Vdt\Scroll;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -30,6 +33,12 @@ final class OctoblueTest extends TestCase
             ->assertScreenContains('OCTOBLUE STUDIO')
             ->assertScreenContains('Créateurs de Jeux')
             ->assertScreenContains('2  Nos jeux');
+    }
+
+    public function testSetsUpTheMinitelForTyping(): void
+    {
+        // Lowercase, no local echo (the gateway shows what is typed), no scroll
+        self::assertStringContainsString(Keyboard::Lowercase->sequence() . LocalEcho::Off->sequence() . Scroll::Off->sequence(), $this->tester->connect()->answer()->vdt);
     }
 
     /**
