@@ -4,7 +4,10 @@ use MiniPaviService\Client\HtmlClient;
 use MiniPaviService\Client\MiniPaviClient;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
-use MiniPaviService\Http\Dispatcher;
+use MiniPaviService\Http\Dispatch\Dispatcher;
+use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
+use MiniPaviService\Http\Dispatch\QueryParameterEquals;
+use MiniPaviService\Http\Dispatch\Rule;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Emulator\EmulatorRedirect;
 use MiniPaviService\Http\Kernel;
@@ -33,16 +36,19 @@ $logger = new ErrorLogLogger();
 $service = new Service($container->get(Router::class), $container->get(Messages::class), $logger);
 
 // The Kernel reads the HTTP request and sends the response. The service's URLs are computed
-// once (WithUrls); the gateway's requests run the service with MiniPavi's client, browsers
-// asking ?web=true with the HTML one, and other browsers are sent to the emulator
+// once (WithUrls); then the first matching rule handles the request: the gateway's requests
+// run the service with MiniPavi's client, browsers asking ?web=true with the HTML one
 // The request is converted to PSR-7 with Nyholm's factories
 $psr17 = new Psr17Factory();
 
 (new Kernel(new WithUrls(
 	new Dispatcher(
-		new ServiceRunner($service, new MiniPaviClient(), $logger),
-		new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $container->get(Messages::class)), $logger),
+		// Browsers matching no rule are sent to the emulator
 		new EmulatorRedirect($container->get(EmulatorConfig::class), $logger),
+		[
+			new Rule('gateway', new FromMiniPaviGateway(), new ServiceRunner($service, new MiniPaviClient(), $logger)),
+			new Rule('web', new QueryParameterEquals('web', 'true'), new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $container->get(Messages::class)), $logger)),
+		],
 		$logger,
 	),
 	$container->get(RequestUrl::class),
