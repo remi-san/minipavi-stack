@@ -1,0 +1,42 @@
+name: Services
+
+# Functional tests of the services built on the framework (ServiceTester): they run on
+# changes to a service, and to the framework they use
+on:
+  push:
+    branches: [main]
+    paths: ['services/**', 'framework/**', '.github/workflows/services.yml']
+  pull_request:
+    paths: ['services/**', 'framework/**', '.github/workflows/services.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.service }} (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [MiniPaviAcc, MyService]
+        # The services need PHP 8.4 (lazy objects); the Docker images use 8.4
+        php: ['8.4', '8.5']
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, simplexml, dom
+          coverage: none
+
+      # The framework is a path repository (../../framework), linked into vendor/
+      - name: Install
+        run: composer install --no-interaction --no-progress
+
+      - name: Tests
+        run: composer test
