@@ -1,10 +1,10 @@
 <?php
 
+use MiniPaviService\Client\HtmlClient;
+use MiniPaviService\Client\MiniPaviClient;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
-use MiniPaviService\Gateway\MiniPaviClient;
 use MiniPaviService\Http\Dispatcher;
-use MiniPaviService\Http\HtmlClient;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
