@@ -7,8 +7,9 @@ namespace MiniPaviService\Testing;
 use MiniPaviService\Core\Context;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Gateway\CallMode;
-use MiniPaviService\Gateway\GatewayAnswer;
+use MiniPaviService\Gateway\ClientState;
 use MiniPaviService\Gateway\GatewayRequest;
+use MiniPaviService\Gateway\GatewayResponse;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Terminal;
 use MiniPaviService\Vdt\Screen;
@@ -33,7 +34,7 @@ final class ServiceTester
     // Videotex the session received, since the connection: the screen is all of it, played
     private Vdt $vdt;
 
-    private ?GatewayAnswer $answer = null;
+    private ?GatewayResponse $answer = null;
 
     /** @var list<string> text typed for the next key, one string per line */
     private array $typed = [];
@@ -152,7 +153,7 @@ final class ServiceTester
     /**
      * Last answer of the service
      */
-    public function answer(): GatewayAnswer
+    public function answer(): GatewayResponse
     {
         return $this->answer ?? throw new \LogicException('No answer yet: connect() first');
     }
@@ -165,6 +166,9 @@ final class ServiceTester
         return $this->service->restore($this->answer()->context);
     }
 
+    /**
+     * @param GatewayRequest<ClientState> $request
+     */
     private function send(GatewayRequest $request): self
     {
         $this->answer = $this->service->handle($request) ?? throw new \LogicException('No answer to ' . $request->key);
