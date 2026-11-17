@@ -25,7 +25,7 @@ final class MiniPaviAccTest extends TestCase
     protected function setUp(): void
     {
         $container = require __DIR__ . '/../config/container.php';
-        $this->tester = new ServiceTester(new Service($container->get(Router::class), messages: $container->get(Messages::class)));
+        $this->tester = new ServiceTester(new Service($container->get(Router::class), $container->get(Messages::class)));
     }
 
     public function testConnectionShowsTheHomePage(): void
@@ -44,7 +44,7 @@ final class MiniPaviAccTest extends TestCase
     public function testPhoneConnectionShowsTheCaller(): void
     {
         $container = require __DIR__ . '/../config/container.php';
-        $tester = new ServiceTester(new Service($container->get(Router::class), messages: $container->get(Messages::class)), new Terminal('CALLFROM 0102030405', 'other', '???'));
+        $tester = new ServiceTester(new Service($container->get(Router::class), $container->get(Messages::class)), new Terminal('CALLFROM 0102030405', 'other', '???'));
 
         $tester->connect()->assertLine0('Connexion de CALLFROM 0102030405');
     }
