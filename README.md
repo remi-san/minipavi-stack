@@ -273,7 +273,7 @@ URLs). PHP errors go to PHP-FPM's log; nginx logs to
 ## Tools
 
 The framework's command line, `bin/minipavi` (`vendor/bin/minipavi` in a service), works on
-pages and Videotex files (`minipavi help` lists its commands). It needs PHP 8.2 and the
+pages and Videotex files (`minipavi list` lists its commands). It needs PHP 8.2 and the
 framework's Composer packages (`composer install` in `framework/`, or in a service).
 
 `minipavi lint` checks every page of a service, and `minipavi preview` prints the screen a
@@ -286,12 +286,13 @@ vendor/bin/minipavi preview config/pages/home.xml          # the home page, as t
 ```
 
 `minipavi vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
-x columns and y rows (negative: left, up):
+x columns and y rows (negative: left, up; put `--` before the arguments, or a negative
+number is read as an option):
 
 ```sh
 cd framework && composer install
-bin/minipavi vdt-offset --preview background.vdt 8 -2   # the screen as text, before and after
-bin/minipavi vdt-offset background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
+bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
+bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```
 
 It uses the framework's `MiniPaviService\Vdt` classes, which also draw the `<image>` elements
