@@ -5,9 +5,10 @@ The format is documented in index.xml. This page is a template, displayed once p
 of the directory with:
 
   {{services}}       the services of the page (4 at most), each with code, infos and url
-  {{serviceCount}}   number of services in the whole directory
+  {{itemCount}}      number of services in the whole directory
   {{page}}           number of the page, from 1
   {{pageCount}}      number of pages
+  {{firstItem}}, {{lastItem}}  numbers of the first and last services of the page
 
 The <input> is where the code of a service is typed. The directory reacts to
 envoi (open the service), suite / retour (next / previous page), sommaire (back to
@@ -28,7 +29,7 @@ the welcome page) and repetition (redraw).
 		</if>
 	</foreach>
 
-	<text row="21" col="18" color="blue">{{serviceCount}} services</text>
+	<text row="21" col="18" color="blue">{{itemCount}} services</text>
 	<text row="21" col="29" color="yellow">Page {{page}}/{{pageCount}}</text>
 
 	<text row="23" bg="blue" fill="yes"> Code ....................... +</text>
