@@ -236,6 +236,16 @@ service only does that when `EMULATOR_URL` is not set, as on such a server).
    the service, and a redirect would turn its POST into a GET. Only `public/index.php` runs;
    nothing else of the release is served.
 
+   The service signs the context it sends to the gateway with a secret key, so that it can't
+   be forged. Keep the key out of the repository, in a file only root reads, included next to
+   the other `fastcgi_param`s (`include /etc/nginx/minitel-secret.conf;`). Without it, the
+   context isn't signed, and the service logs a warning on each request:
+
+   ```sh
+   echo "fastcgi_param CONTEXT_SECRET $(openssl rand -base64 32);" | sudo tee /etc/nginx/minitel-secret.conf
+   sudo chmod 600 /etc/nginx/minitel-secret.conf
+   ```
+
    nginx terminates TLS itself here, so the service knows when a request came over HTTPS. If
    another reverse proxy terminates TLS in front of it, tell the service, with a
    `fastcgi_param` next to the others: its public URL, or the proxy to trust for
