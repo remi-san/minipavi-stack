@@ -4,6 +4,8 @@ use MiniPaviService\Client\HtmlClient;
 use MiniPaviService\Client\MiniPaviClient;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Signing\HmacContextSigner;
+use MiniPaviService\Core\Signing\UnsignedContext;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
 use MiniPaviService\Http\Dispatch\Dispatcher;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
@@ -35,6 +37,14 @@ $logger = new ErrorLogLogger();
 
 $service = new Service($container->get(Router::class), $container->get(Messages::class), $logger);
 
+// The context sent to the gateway is signed with CONTEXT_SECRET, so that it can't be forged.
+// Without it, it isn't: anyone can send any route and parameters
+$contextSecret = getenv('CONTEXT_SECRET') ?: '';
+if ($contextSecret === '') {
+	$logger->warning('CONTEXT_SECRET is not set: the context is not signed, and can be forged');
+}
+$signer = $contextSecret === '' ? new UnsignedContext() : new HmacContextSigner($contextSecret);
+
 // The Kernel reads the HTTP request and sends the response. The service's URLs are computed
 // once (WithUrls); then the first matching handler handles the request: the gateway's requests
 // run the service with MiniPavi's client, browsers asking ?web=true with the HTML one
@@ -44,8 +54,8 @@ $psr17 = new Psr17Factory();
 (new Kernel(new WithUrls(
 	new Dispatcher(
 		[
-			new ConditionalRequestHandler('gateway', new FromMiniPaviGateway(), new ServiceRunner($service, new MiniPaviClient(), $logger)),
-			new ConditionalRequestHandler('web', new QueryParameterEquals('web', 'true'), new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $container->get(Messages::class)), $logger)),
+			new ConditionalRequestHandler('gateway', new FromMiniPaviGateway(), new ServiceRunner($service, new MiniPaviClient(), $signer, $logger)),
+			new ConditionalRequestHandler('web', new QueryParameterEquals('web', 'true'), new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $container->get(Messages::class)), $signer, $logger)),
 		],
 		// Browsers matching none are sent to the emulator
 		new EmulatorRedirect($container->get(EmulatorConfig::class), $logger),
