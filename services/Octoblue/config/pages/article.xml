@@ -14,7 +14,7 @@ format is documented in framework/README.md. This template is displayed with:
 The text area (rows 6 to 21, columns 2 to 39) matches ArticleController::COL, WIDTH and
 LINES_PER_PAGE: images are drawn at column 2.
 -->
-<page type="template"
+<page type="template" keyboard="lowercase" echo="off" scroll="off"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="../../vendor/remi-san/minipavi-service/schema/page.xsd">
 	<text row="1" bg="blue" fill="yes"> OCTOBLUE STUDIO</text>
