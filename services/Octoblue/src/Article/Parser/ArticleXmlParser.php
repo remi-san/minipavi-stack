@@ -2,7 +2,8 @@
 
 namespace Octoblue\Article\Parser;
 
-use MiniPaviService\Vdt\{Attributes, Cell, Screen, Vdt};
+use MiniPaviService\Vdt\Screen\{Attributes, Cell, Screen};
+use MiniPaviService\Vdt\Vdt;
 use Octoblue\Article\{Article, ArticleImage, Section};
 
 /**
