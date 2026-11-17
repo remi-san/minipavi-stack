@@ -5,7 +5,12 @@ use MiniPaviService\Client\MiniPaviClient;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Http\Dispatcher;
+use MiniPaviService\Http\EmulatorConfig;
+use MiniPaviService\Http\EmulatorRedirect;
+use MiniPaviService\Http\Kernel;
+use MiniPaviService\Http\RequestUrl;
 use MiniPaviService\Http\ServiceRunner;
+use MiniPaviService\Http\WithUrls;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
 
@@ -23,10 +28,15 @@ $logger = new ErrorLogLogger();
 
 $service = new Service($container->get(Router::class), $container->get(Messages::class), $logger);
 
-// The gateway's requests run the service with MiniPavi's client, browsers asking ?web=true
-// with the HTML one; other browsers are sent to the emulator
-(new Dispatcher(
-	new ServiceRunner($service, new MiniPaviClient(), $logger),
-	new ServiceRunner($service, new HtmlClient(), $logger),
-	logger: $logger,
-))->run();
+// The Kernel reads the HTTP request and sends the response. The service's URLs are computed
+// once (WithUrls); the gateway's requests run the service with MiniPavi's client, browsers
+// asking ?web=true with the HTML one, and other browsers are sent to the emulator
+(new Kernel(new WithUrls(
+	new Dispatcher(
+		new ServiceRunner($service, new MiniPaviClient(), $logger),
+		new ServiceRunner($service, new HtmlClient(), $logger),
+		new EmulatorRedirect($container->get(EmulatorConfig::class), $logger),
+		$logger,
+	),
+	$container->get(RequestUrl::class),
+)))->run();
