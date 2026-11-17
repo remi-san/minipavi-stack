@@ -68,10 +68,17 @@ final class MiniPaviAccTest extends TestCase
     {
         $this->tester->connect()->press(FunctionKey::Guide)
             ->assertRoute('directory')->assertScreenContains('Annuaire des Services')->assertScreenContains('Page 1/2')
+            ->assertScreenContains('8 services')
             ->press(FunctionKey::Next)->assertScreenContains('Page 2/2')->assertScreenContains('MYSERVICE')
             ->press(FunctionKey::Next)->assertLine0('Dernière page')->assertScreenContains('Page 2/2')
             ->press(FunctionKey::Previous)->assertScreenContains('Page 1/2')
             ->press(FunctionKey::Previous)->assertLine0('Première page');
+    }
+
+    public function testRepetitionRedrawsTheCurrentPageOfTheDirectory(): void
+    {
+        $this->tester->connect()->press(FunctionKey::Guide)->press(FunctionKey::Next)
+            ->press(FunctionKey::Refresh)->assertScreenContains('Page 2/2')->assertScreenContains('MYSERVICE');
     }
 
     public function testCodeInTheDirectoryConnectsToTheService(): void
