@@ -102,6 +102,6 @@ final class ArticleController extends AbstractController {
     }
 
     private static function getPageIndex(Request $request): int {
-        return (int)($request->parameter('page') ?? 0);
+        return $request->int('page');
     }
 }
