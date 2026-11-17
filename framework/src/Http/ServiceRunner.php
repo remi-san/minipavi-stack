@@ -5,54 +5,37 @@ declare(strict_types=1);
 namespace MiniPaviService\Http;
 
 use MiniPaviService\Core\Service;
-use MiniPaviService\Gateway\MiniPaviClient;
+use MiniPaviService\Gateway\Client;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Runs the service for the requests of a MiniPavi gateway: reads the request with the gateway
- * client, has the service answer it, and sends the answer. Sends browsers to an emulator that
- * opens the service through a gateway: by default the one of EmulatorConfig::init(), from the
- * environment (the local stack of this repository) or else minipavi.fr's.
+ * Runs the service for a client: reads the request with it, has the service answer it, and
+ * sends the answer with it. MiniPaviClient for the gateway, HtmlClient for a browser; the
+ * Dispatcher decides which runner a request is for.
  */
-final class ServiceRunner
+final class ServiceRunner implements Runner
 {
-    private EmulatorConfig $emulator;
-
-    private RequestUrl $url;
-
     private LoggerInterface $logger;
 
     /**
-     * @param MiniPaviClient $client client of the gateway: reads its requests, sends the answers
-     * @param ?RequestUrl $url URLs of the service, by default from the environment
-     * @param ?LoggerInterface $logger where browsers sent to the emulator, and answers that
-     *                                 can't be sent, are logged; none by default
+     * @param Client $client reads the requests, sends the answers
+     * @param ?LoggerInterface $logger where answers that can't be sent are logged; none by
+     *                                 default
      */
     public function __construct(
         private Service $service,
-        private MiniPaviClient $client,
-        ?EmulatorConfig $emulator = null,
-        ?RequestUrl $url = null,
+        private Client $client,
         ?LoggerInterface $logger = null,
     ) {
-        $this->emulator = $emulator ?? EmulatorConfig::init();
-        $this->url = $url ?? RequestUrl::fromEnvironment();
         $this->logger = $logger ?? new NullLogger();
     }
 
     /**
-     * Runs the service if the request comes from a gateway, sends the browser to the
-     * emulator otherwise
+     * Runs the service for the request of the client
      */
     public function run(): void
     {
-        if (!str_contains(ServerVariable::get('HTTP_USER_AGENT'), 'MiniPAVI')) {
-            $this->redirectBrowser();
-
-            return;
-        }
-
         try {
             $answer = $this->service->handle($this->client->receive());
         } catch (\Throwable $e) {
@@ -68,12 +51,5 @@ final class ServiceRunner
         } catch (\Throwable $e) {
             $this->logger->critical('Cannot send the answer: ' . $e->getMessage(), ['exception' => $e]);
         }
-    }
-
-    private function redirectBrowser(): void
-    {
-        $url = $this->emulator->getEmulatorUrl($this->url->current());
-        $this->logger->info('Browser sent to the emulator', ['url' => $url]);
-        header('Location: ' . $url);
     }
 }
