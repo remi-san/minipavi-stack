@@ -5,7 +5,9 @@ The choices typed in the <input> are mapped to screens in public/index.php.
 images/background.vdt draws the Octoblue octopus on rows 4 to 20: the rest of the page fits
 in rows 1 to 3 and 21 to 24.
 -->
-<page type="static">
+<page type="static"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="../../vendor/remi-san/minipavi-service/schema/page.xsd">
 	<background>images/background.vdt</background>
 
 	<text row="1" bg="blue" fill="yes"> OCTOBLUE STUDIO</text>

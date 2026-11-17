@@ -35,8 +35,14 @@ with code, infos, url) and {{serviceCount}}.
                                         loop.last are available
   <if test="loop.last">...</if>         content shown only if the variable is set and not empty
   <if test="!loop.last">...</if>        ... or only if it is not
+
+xsi:noNamespaceSchemaLocation points to the framework's XML Schema of pages, for editors to
+complete and check them (it needs vendor/, installed by Composer). xmllint can check pages
+against it too: see "XML Schema" in the framework's README.md.
 -->
-<page type="static">
+<page type="static"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="../../vendor/remi-san/minipavi-service/schema/page.xsd">
 	<text row="2" align="center" color="yellow" size="double-height">Passerelle de la Belbézienne</text>
 	<text row="3" align="center" color="green">Accueil</text>
 

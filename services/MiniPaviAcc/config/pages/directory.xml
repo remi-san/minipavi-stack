@@ -13,7 +13,9 @@ The <input> is where the code of a service is typed. The directory reacts to
 envoi (open the service), suite / retour (next / previous page), sommaire (back to
 the welcome page) and repetition (redraw).
 -->
-<page type="template">
+<page type="template"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="../../vendor/remi-san/minipavi-service/schema/page.xsd">
 	<line row="1" char="top"/>
 	<text row="2" bg="blue" fill="yes"> Annuaire des Services </text>
 	<line row="3" char="bottom"/>
