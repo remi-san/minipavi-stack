@@ -5,7 +5,6 @@ use MiniPaviService\Client\MiniPaviClient;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Http\Dispatch\ConditionalRequestHandler;
-use MiniPaviService\Http\Dispatch\ConditionalRequestHandlers;
 use MiniPaviService\Http\Dispatch\Dispatcher;
 use MiniPaviService\Http\Dispatch\FromMiniPaviGateway;
 use MiniPaviService\Http\Dispatch\QueryParameterEquals;
@@ -44,10 +43,10 @@ $psr17 = new Psr17Factory();
 
 (new Kernel(new WithUrls(
 	new Dispatcher(
-		new ConditionalRequestHandlers(
+		[
 			new ConditionalRequestHandler('gateway', new FromMiniPaviGateway(), new ServiceRunner($service, new MiniPaviClient(), $logger)),
 			new ConditionalRequestHandler('web', new QueryParameterEquals('web', 'true'), new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $container->get(Messages::class)), $logger)),
-		),
+		],
 		// Browsers matching none are sent to the emulator
 		new EmulatorRedirect($container->get(EmulatorConfig::class), $logger),
 		$logger,
