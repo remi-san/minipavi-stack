@@ -3,12 +3,12 @@
 namespace MiniPaviAcc\Controller;
 
 use MiniPaviService\Controller\AbstractController;
-use MiniPaviService\Controller\NoParameters;
+use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviAcc\AccMessage;
 use MiniPaviAcc\Directory;
-use MiniPaviService\Core\FunctionKey;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\VdtHelper;
