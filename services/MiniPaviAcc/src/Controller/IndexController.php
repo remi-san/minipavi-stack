@@ -6,6 +6,7 @@ use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
+use MiniPaviAcc\AccMessage;
 use MiniPaviAcc\Directory;
 use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Page;
@@ -33,7 +34,7 @@ final class IndexController extends AbstractController {
         $vdt = Videotex::RESET_CHARSETS.$this->page->display($request->terminal());
 
         if ($request->terminal()->typeSocket() == 'other') {
-            $vdt.=VdtHelper::writeLine0("Connexion de ".$request->terminal()->remoteAddr());
+            $vdt.=VdtHelper::writeLine0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $request->terminal()->remoteAddr()]));
         }
 
         return $this->askInput($request, $vdt);
@@ -56,7 +57,7 @@ final class IndexController extends AbstractController {
         $contentUrl = $request->contentAsString();
 
         if (\strlen($contentUrl)<2) {
-            return $this->askInput($request, VdtHelper::writeLine0("Saisissez un code d'accès"));
+            return $this->askInput($request, VdtHelper::writeLine0($this->page->message(AccMessage::CodeMissing)));
         }
 
         $url=filter_var($contentUrl, FILTER_VALIDATE_URL);
@@ -65,13 +66,13 @@ final class IndexController extends AbstractController {
             $service = $this->directory->getService($contentUrl);
 
             if ($service === null) {
-                return $this->askInput($request, VdtHelper::writeLine0("Service inexistant"));
+                return $this->askInput($request, VdtHelper::writeLine0($this->page->message(AccMessage::UnknownService)));
             }
 
             $url = $service->url;
         }
 
-        return Response::connectTo($url, VdtHelper::writeLine0("Cnx en cours. Cnx/Fin pour revenir."));
+        return Response::connectTo($url, VdtHelper::writeLine0($this->page->message(AccMessage::Connecting)));
     }
 
     // Sends vdt, then reads a service code or URL, the field showing what was typed

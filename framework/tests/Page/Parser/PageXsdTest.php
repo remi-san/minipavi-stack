@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MiniPaviService\Tests\Page\Parser;
 
 use MiniPaviService\Core\FunctionKey;
+use MiniPaviService\Message\Messages;
 use MiniPaviService\Page\Display\Color;
 use MiniPaviService\Page\Display\Size;
 use MiniPaviService\Page\Parser\ElementFactory;
@@ -34,6 +35,7 @@ final class PageXsdTest extends TestCase
         'foreach in a static page',
         'foreach as loop',
         'two inputs',
+        'message of no service',
     ];
 
     /**
@@ -73,6 +75,7 @@ final class PageXsdTest extends TestCase
               <input/>
             </page>
             XML];
+        yield 'messages' => ['<page type="static"><message name="page.last">Fin de l\'article</message><message name="endkey">Fin</message></page>'];
         yield 'Minitel setup' => ['<page type="static" keyboard="lowercase" echo="off" scroll="on"/>'];
         yield 'schema location' => [<<<'XML'
             <page type="static" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -83,7 +86,7 @@ final class PageXsdTest extends TestCase
     #[DataProvider('validPages')]
     public function testPageReadByTheParserIsValid(string $xml): void
     {
-        (new PageXmlParser())->parse($xml, self::FIXTURES);
+        (new PageXmlParser(Messages::defaults()))->parse($xml, self::FIXTURES);
 
         self::assertSame([], self::errors($xml));
     }
@@ -144,7 +147,7 @@ final class PageXsdTest extends TestCase
         foreach ($xpath->query('//xs:group[@name="displayElement"]//xs:element/@name | //xs:element[@name="page"]//xs:element/@name') ?: [] as $name) {
             $names[] = $name->nodeValue;
         }
-        $expected = [...ElementFactory::TAGS, 'input', 'foreach', 'if'];
+        $expected = [...ElementFactory::TAGS, 'input', 'foreach', 'if', 'message'];
         sort($expected);
         $names = array_values(array_unique($names));
         sort($names);
