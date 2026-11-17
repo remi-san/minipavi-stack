@@ -84,6 +84,10 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. Framework issues 
   `composer analyse` (PHPStan, level 10, no baseline). Add or update tests for the changed
   behaviour. A fix starts with a test that fails without it. CI runs `cs`, `analyse` and
   `test` on PHP 8.2–8.5 (`.github/workflows/framework.yml`); the PR must be green.
+- **Services**: from each `services/<name>/`, `composer install` once, then `composer test`
+  (functional tests with `ServiceTester`, `tests/`). The `Services` workflow runs them on PHP
+  8.4 and 8.5 when a service or the framework changes. Add a test for a change to what a
+  service shows or how it reacts.
 - **Videotex output**: `tests/Vdt` compares `offset()` with golden files. After an intended
   change to the bytes written, regenerate them with `UPDATE_GOLDEN=1 composer test`, and
   explain the change in the commit.
