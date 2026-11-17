@@ -39,7 +39,7 @@ final class OctoblueTest extends TestCase
     public function testSetsUpTheMinitelForTyping(): void
     {
         // Lowercase, no local echo (the gateway shows what is typed), no scroll
-        self::assertStringContainsString(Keyboard::Lowercase->sequence() . LocalEcho::Off->sequence() . Scroll::Off->sequence(), $this->tester->connect()->answer()->vdt);
+        self::assertStringContainsString(Keyboard::Lowercase->sequence() . LocalEcho::Off->sequence() . Scroll::Off->sequence(), $this->tester->connect()->answer()->vdt->toString());
     }
 
     /**
