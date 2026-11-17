@@ -154,8 +154,41 @@ folder at `/<folder name>`.
 ## Developing your own service
 
 [`framework/`](framework/README.md) has the building blocks MiniPaviAcc is made of: XML pages
-and templates, controllers, routing. Run your service on the host, e.g. `php -S 0.0.0.0:8000`,
-and point the gateway at it:
+and templates, controllers, routing.
+
+### From the skeleton
+
+[`skeleton/`](skeleton/) is a service to start from: a home page asking for the user's name and
+greeting them, with its controller, messages, container and functional test. Create yours
+in `services/` (where its path to the framework, `../../framework`, resolves), from the root of
+the repository:
+
+```sh
+composer create-project remi-san/minipavi-skeleton services/MyService \
+  --repository='{"type": "path", "url": "skeleton", "options": {"symlink": false}}' --stability=dev
+docker compose up -d --build services   # http://localhost:8083/MyService/ (the gateway: http://services/MyService/)
+```
+
+Then, in `services/MyService/`:
+
+| Path | Role |
+|---|---|
+| `public/index.php` | entry point: the framework's `KernelBuilder`, with the logger, `CONTEXT_SECRET`, and the URLs and emulator of the environment |
+| `config/container.php` | the routes and controllers (PHP-DI, lazy controllers), the messages, the environment |
+| `config/pages/home.xml` | the home page (`type="template"`) |
+| `config/messages.xml`, `src/AppMessage.php` | the texts shown on screen, and their enum |
+| `src/Controller/HomeController.php` | the home screen's logic |
+| `tests/HomeTest.php` | a user's session, with the framework's `ServiceTester` (`composer test`) |
+
+`composer lint` checks its pages. Rename it in `composer.json` (`name`, and the `App\`
+namespace if you wish). To reach it from the Minitel, add it to
+`services/MiniPaviAcc/config/services.xml` (code and URL `http://services/MyService/`), or
+make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`). The `Skeleton`
+workflow creates a service from the skeleton and runs its checks.
+
+### On the host
+
+Run your service on the host, e.g. `php -S 0.0.0.0:8000`, and point the gateway at it:
 
 ```sh
 MINIPAVI_DEFAULT_URL=http://host.docker.internal:8000/   # in .env

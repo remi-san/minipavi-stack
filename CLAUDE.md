@@ -15,11 +15,12 @@ The rest supports the framework or uses it:
 |---|---|
 | `services/MiniPaviAcc/`, `services/MyService/` | Services built on the framework. They use it as a Composer `path` repository, symlinked into their `vendor/`, so framework changes apply to them right away. |
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/`, `deploy/` | Local MiniPavi stack (gateway, emulator, services) and deployment |
+| `skeleton/` | Service to start from (`composer create-project`, into `services/`), checked by the `Skeleton` workflow |
 | `framework/bin/minipavi` | The framework's command line (`vdt-offset`, ...), `vendor/bin/minipavi` in a service |
 
-The services are the framework's real users. Before changing a framework API, check how they
-call it (`grep -rn` in `services/*/src` and `services/*/public`), and update them in the same
-branch.
+The services, and the skeleton, are the framework's real users. Before changing a framework API,
+check how they call it (`grep -rn` in `services/*/src`, `services/*/public` and `skeleton/`),
+and update them in the same branch.
 
 ## Workflow for fixing an issue
 
