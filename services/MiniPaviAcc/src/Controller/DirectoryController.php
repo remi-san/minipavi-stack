@@ -3,6 +3,7 @@
 namespace MiniPaviAcc\Controller;
 
 use MiniPaviService\Controller\PaginatedController;
+use MiniPaviService\Controller\Paginator;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviAcc\Directory;
@@ -28,22 +29,23 @@ final class DirectoryController extends PaginatedController {
         parent::__construct($page);
     }
 
-    protected function pageCount(): int {
-        return (int) ceil($this->directory->count()/self::SERVICES_PER_PAGE);
+    protected function itemCount(): int {
+        return $this->directory->count();
+    }
+
+    protected function itemsPerPage(): int {
+        return self::SERVICES_PER_PAGE;
     }
 
     /**
-     * Data of the template config/pages/directory.xml showing the page pageIndex (from 0):
-     * {{services}} (those of this page) and {{serviceCount}}, besides {{page}} and {{pageCount}}
+     * Data of the template config/pages/directory.xml: {{services}}, those of the page, besides
+     * the paginator's ({{page}}, {{pageCount}}, {{itemCount}}...)
      */
-    protected function pageData(int $page): array {
-        return [
-            'services' => $this->directory->getServices($page*self::SERVICES_PER_PAGE, self::SERVICES_PER_PAGE),
-            'serviceCount' => $this->directory->count(),
-        ];
+    protected function pageData(Paginator $paginator): array {
+        return ['services' => $this->directory->getServices($paginator->offset(), $paginator->limit())];
     }
 
-    protected function onOtherKey(Request $request, int $page): Response {
+    protected function onOtherKey(Request $request, Paginator $paginator): Response {
         if ($request->functionKey() === FunctionKey::Summary) {
             return Response::goTo(IndexController::NAME);
         }
@@ -52,12 +54,12 @@ final class DirectoryController extends PaginatedController {
             $service = $this->directory->getService(trim($request->content()[0] ?? ''));
 
             if ($service === null) {
-                return $this->stay($page, VdtHelper::writeLine0("Service inexistant"));
+                return $this->stay($paginator, VdtHelper::writeLine0("Service inexistant"));
             }
 
             return Response::connectTo($service->url, VdtHelper::writeLine0("Cnx en cours. Cnx/Fin pour revenir."));
         }
 
-        return $this->stay($page);
+        return $this->stay($paginator);
     }
 }

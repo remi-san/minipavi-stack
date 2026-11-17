@@ -3,6 +3,7 @@
 namespace Octoblue\Controller;
 
 use MiniPaviService\Controller\PaginatedController;
+use MiniPaviService\Controller\Paginator;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Core\FunctionKey;
@@ -31,29 +32,34 @@ final class ArticleController extends PaginatedController {
         $this->pages = (new Layout(self::COL, self::WIDTH, self::LINES_PER_PAGE))->pages($article);
     }
 
-    protected function pageCount(): int {
+    // The items are the pages laid out, one per page
+    protected function itemCount(): int {
         return count($this->pages);
     }
 
+    protected function itemsPerPage(): int {
+        return 1;
+    }
+
     /**
-     * Data of the template config/pages/article.xml showing the page pageIndex (from 0):
-     * {{title}}, {{subtitle}}, {{lines}} (each with text, heading and col) and {{images}} (each
-     * with file and row), besides {{page}} and {{pageCount}}
+     * Data of the template config/pages/article.xml: {{title}}, {{subtitle}}, {{lines}} (each
+     * with text, heading and col) and {{images}} (each with file and row), besides the
+     * paginator's ({{page}}, {{pageCount}}...)
      */
-    protected function pageData(int $page): array {
+    protected function pageData(Paginator $paginator): array {
         return [
             'title' => $this->article->title,
             'subtitle' => $this->article->subtitle,
-            'lines' => $this->pages[$page]['lines'] ?? [],
-            'images' => $this->pages[$page]['images'] ?? [],
+            'lines' => $this->pages[$paginator->index()]['lines'] ?? [],
+            'images' => $this->pages[$paginator->index()]['images'] ?? [],
         ];
     }
 
-    protected function onOtherKey(Request $request, int $page): Response {
+    protected function onOtherKey(Request $request, Paginator $paginator): Response {
         return match ($request->functionKey()) {
             FunctionKey::Summary => Response::goTo($this->article->parent),
             FunctionKey::Send => $this->turn($request, 1),
-            default => $this->stay($page),
+            default => $this->stay($paginator),
         };
     }
 }
