@@ -37,6 +37,15 @@ jobs:
           --repository='{"type": "path", "url": "skeleton", "options": {"symlink": false}}'
           --stability=dev --no-interaction --no-progress
 
+      # Mago (mago.toml): its formatter, then its linter and analyzer
+      - name: Formatting
+        working-directory: services/Created
+        run: composer cs
+
+      - name: Lint and static analysis
+        working-directory: services/Created
+        run: composer analyse
+
       - name: Pages
         working-directory: services/Created
         run: composer lint

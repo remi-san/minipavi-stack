@@ -38,10 +38,15 @@ final readonly class EndKey implements Element
         // The badge is the label with two cells on each side
         $width = mb_strlen($this->label) + 4;
 
-        if ($terminal->versionMinitel() != '???' && $terminal->typeSocket() == 'websocket') {
+        if ($terminal->versionMinitel() !== '???' && $terminal->typeSocket() === 'websocket') {
             $width += mb_strlen($this->shiftLabel);
 
-            return VdtHelper::setPos(self::centered($width), $this->row ?? Screen::ROWS - 1)->toString() . Color::White->text() . VdtHelper::toG2($this->shiftLabel)->toString() . $badge;
+            return (
+                VdtHelper::setPos(self::centered($width), $this->row ?? (Screen::ROWS - 1))->toString()
+                . Color::White->text()
+                . VdtHelper::toG2($this->shiftLabel)->toString()
+                . $badge
+            );
         }
 
         return VdtHelper::setPos(self::centered($width), $this->row ?? Screen::ROWS)->toString() . $badge;
