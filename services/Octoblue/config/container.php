@@ -5,8 +5,8 @@
 
 use DI\ContainerBuilder;
 use MiniPaviService\Core\Router;
-use MiniPaviService\Http\EmulatorConfig;
-use MiniPaviService\Http\RequestUrl;
+use MiniPaviService\Http\Emulator\EmulatorConfig;
+use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesXmlParser;
