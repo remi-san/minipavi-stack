@@ -3,7 +3,6 @@
 use DI\ContainerBuilder;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
-use MiniPaviService\Gateway\MiniPaviClient;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Page\Parser\PageXmlParser;
@@ -66,4 +65,4 @@ $container = (new ContainerBuilder())->addDefinitions($definitions)->build();
 // Errors and connections go to PHP's error log (docker compose logs services)
 $logger = new ErrorLogLogger();
 
-(new ServiceRunner(new Service(new MiniPaviClient(), $container->get(Router::class), $logger), logger: $logger))->run();
+(new ServiceRunner(new Service($container->get(Router::class), $logger), logger: $logger))->run();
