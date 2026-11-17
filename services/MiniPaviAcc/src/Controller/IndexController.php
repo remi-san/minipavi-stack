@@ -11,6 +11,7 @@ use MiniPaviAcc\Directory;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\Videotex;
+use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\VdtHelper;
 
 /**
@@ -31,10 +32,10 @@ final class IndexController extends AbstractController {
     }
 
     protected function onDisplay(Request $request): Response {
-        $vdt = Videotex::RESET_CHARSETS.$this->page->display($request->terminal());
+        $vdt = (new Vdt(Videotex::RESET_CHARSETS))->append($this->page->display($request->terminal()));
 
         if ($request->terminal()->typeSocket() == 'other') {
-            $vdt.=VdtHelper::writeLine0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $request->terminal()->remoteAddr()]));
+            $vdt = $vdt->append(VdtHelper::writeLine0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $request->terminal()->remoteAddr()])));
         }
 
         return $this->askInput($request, $vdt);
@@ -76,7 +77,7 @@ final class IndexController extends AbstractController {
     }
 
     // Sends vdt, then reads a service code or URL, the field showing what was typed
-    private function askInput(Request $request, string $vdt = ''): Response {
+    private function askInput(Request $request, Vdt $vdt = new Vdt()): Response {
         return Response::readInput($vdt, $this->page->inputCommand($request->content()));
     }
 }

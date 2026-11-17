@@ -8,6 +8,7 @@ use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
+use MiniPaviService\Vdt\Vdt;
 use MiniPaviService\Vdt\VdtHelper;
 use Octoblue\OctoblueMessage;
 
@@ -75,7 +76,7 @@ final class MenuController extends AbstractController {
     }
 
     // Sends vdt, then reads the number of a choice
-    private function askInput(string $vdt = ''): Response {
+    private function askInput(Vdt $vdt = new Vdt()): Response {
         return Response::readInput($vdt, $this->page->inputCommand());
     }
 }
