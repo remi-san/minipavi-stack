@@ -5,6 +5,10 @@
 
 use DI\ContainerBuilder;
 use MiniPaviService\Core\Router;
+use MiniPaviService\Message\FrameworkMessage;
+use MiniPaviService\Message\Messages;
+use MiniPaviService\Message\MessagesXmlParser;
+use Octoblue\OctoblueMessage;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use Octoblue\Article\Parser\ArticleXmlParser;
 use Octoblue\Controller\ArticleController;
@@ -21,6 +25,14 @@ $config = __DIR__;
 // Controllers are lazy: the router gets proxies, and a controller is only built, and its pages
 // parsed, when its route runs (PHP 8.4's native lazy objects)
 $definitions = [
+	// The texts shown on screen: config/messages.xml over the framework's, checked to have every
+	// message of the framework and of the service
+	Messages::class => factory(fn() => (new MessagesXmlParser())
+		->parseFile("$config/messages.xml", Messages::defaults())
+		->check(FrameworkMessage::class, OctoblueMessage::class)),
+	// Pages redefine those messages for their screen
+	PageXmlParser::class => create()->constructor(get(Messages::class)),
+
 	ArticleXmlParser::class => create()->constructor("$config/pages", ArticleController::WIDTH, ArticleController::LINES_PER_PAGE),
 
 	'page.home' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/home.xml"),

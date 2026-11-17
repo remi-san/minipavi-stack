@@ -7,6 +7,7 @@ namespace Octoblue\Tests;
 use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
+use MiniPaviService\Message\Messages;
 use MiniPaviService\Testing\ServiceTester;
 use MiniPaviService\Vdt\Keyboard;
 use MiniPaviService\Vdt\LocalEcho;
@@ -24,7 +25,7 @@ final class OctoblueTest extends TestCase
     protected function setUp(): void
     {
         $container = require __DIR__ . '/../config/container.php';
-        $this->tester = new ServiceTester(new Service($container->get(Router::class)));
+        $this->tester = new ServiceTester(new Service($container->get(Router::class), messages: $container->get(Messages::class)));
     }
 
     public function testConnectionShowsTheMenu(): void

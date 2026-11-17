@@ -9,6 +9,7 @@ use MiniPaviService\Controller\Response;
 use MiniPaviService\Core\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\VdtHelper;
+use Octoblue\OctoblueMessage;
 
 /**
  * Menu screen: a static page listing numbered choices, and an input where the user types
@@ -60,11 +61,11 @@ final class MenuController extends AbstractController {
             $choice = trim($request->contentAsString());
 
             if ($choice === '') {
-                return $this->askInput(VdtHelper::writeLine0('Tapez un numéro puis Envoi'));
+                return $this->askInput(VdtHelper::writeLine0($this->page->message(OctoblueMessage::ChoiceMissing)));
             }
 
             if (!isset($this->choices[$choice])) {
-                return $this->askInput(VdtHelper::writeLine0('Choix inconnu'));
+                return $this->askInput(VdtHelper::writeLine0($this->page->message(OctoblueMessage::ChoiceUnknown)));
             }
 
             return Response::goTo($this->choices[$choice]);
