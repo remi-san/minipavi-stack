@@ -49,4 +49,4 @@ $container = (new ContainerBuilder())->addDefinitions([
 // Errors and connections go to PHP's error log (docker compose logs services)
 $logger = new ErrorLogLogger();
 
-(new ServiceRunner(new Service(new MiniPaviClient(), $container->get(Router::class), $logger), logger: $logger))->run();
+(new ServiceRunner(new Service($container->get(Router::class), $logger), new MiniPaviClient(), logger: $logger))->run();
