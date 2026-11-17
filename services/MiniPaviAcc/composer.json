@@ -8,8 +8,6 @@
     ],
     "require": {
         "php": ">=8.4",
-        "nyholm/psr7": "^1.8",
-        "nyholm/psr7-server": "^1.1",
         "php-di/php-di": "^7.1",
         "remi-san/minipavi-service": "*@dev"
     },

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2be91c7182c794b1a3ebfb92763d7072",
+    "content-hash": "039bcb9347f9e094d60fb0d953c74497",
     "packages": [
         {
             "name": "laravel/serializable-closure",
@@ -188,7 +188,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-09-09T07:06:30+00:00"
+            "time": "2024-09-09T07:06:30+00:00",
+            "published-time": "2024-09-09T07:07:05+00:00"
         },
         {
             "name": "nyholm/psr7-server",
