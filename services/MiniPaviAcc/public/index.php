@@ -41,7 +41,7 @@ $psr17 = new Psr17Factory();
 (new Kernel(new WithUrls(
 	new Dispatcher(
 		new ServiceRunner($service, new MiniPaviClient(), $logger),
-		new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT)), $logger),
+		new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $container->get(Messages::class)), $logger),
 		new EmulatorRedirect($container->get(EmulatorConfig::class), $logger),
 		$logger,
 	),
