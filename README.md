@@ -272,13 +272,27 @@ URLs). PHP errors go to PHP-FPM's log; nginx logs to
 
 ## Tools
 
-`tool/vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
-x columns and y rows (negative: left, up). It needs PHP 8.2, on the host or in a container:
+The framework's command line, `bin/minipavi` (`vendor/bin/minipavi` in a service), works on
+pages and Videotex files (`minipavi list` lists its commands). It needs PHP 8.2 and the
+framework's Composer packages (`composer install` in `framework/`, or in a service).
+
+`minipavi lint` checks every page of a service, and `minipavi preview` prints the screen a
+page draws (see [`framework/README.md`](framework/README.md#command-line)). In a service:
 
 ```sh
-tool/vdt-offset --preview background.vdt 8 -2   # the screen as text, before and after
-tool/vdt-offset background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
-docker run --rm -v "$PWD":/app -w /app composer:2.8 php tool/vdt-offset background.vdt 8 -2 moved.vdt
+cd services/Octoblue && composer install
+composer lint                                              # its pages, as CI does
+vendor/bin/minipavi preview config/pages/home.xml          # the home page, as text
+```
+
+`minipavi vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
+x columns and y rows (negative: left, up; put `--` before the arguments, or a negative
+number is read as an option):
+
+```sh
+cd framework && composer install
+bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
+bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```
 
 It uses the framework's `MiniPaviService\Vdt` classes, which also draw the `<image>` elements

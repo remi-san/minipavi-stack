@@ -23,10 +23,12 @@
         "psr-4": { "Octoblue\\Tests\\": "tests/" }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "lint": "minipavi lint --messages config/messages.xml config"
     },
     "scripts-descriptions": {
-        "test": "Runs the functional tests (framework's ServiceTester)"
+        "test": "Runs the functional tests (framework's ServiceTester)",
+        "lint": "Checks the pages (framework's minipavi lint)"
     },
     "config": {
         "sort-packages": true
