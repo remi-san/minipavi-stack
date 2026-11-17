@@ -25,7 +25,7 @@ final class OctoblueTest extends TestCase
     protected function setUp(): void
     {
         $container = require __DIR__ . '/../config/container.php';
-        $this->tester = new ServiceTester(new Service($container->get(Router::class), messages: $container->get(Messages::class)));
+        $this->tester = new ServiceTester(new Service($container->get(Router::class), $container->get(Messages::class)));
     }
 
     public function testConnectionShowsTheMenu(): void
