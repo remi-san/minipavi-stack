@@ -1,11 +1,12 @@
 <?php
 
+use Monolog\Formatter\LineFormatter;
+use Monolog\Handler\ErrorLogHandler;
+use Monolog\Logger;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\KernelBuilder;
 use MiniPaviService\Http\Url\RequestUrl;
-use MiniPaviService\Log\LineLogger;
-use MiniPaviService\Log\PhpErrorLog;
 use MiniPaviService\Message\Messages;
 
 // Only this public/ folder is served by Apache, the rest is in the parent folder
@@ -17,12 +18,21 @@ ini_set('display_errors',0);
 // The service's routes and controllers (config/container.php, shared with the tests)
 $container = require dirname(__DIR__).'/config/container.php';
 
+// Errors and connections go to PHP's error log (docker compose logs services), with Monolog: a
+// line per record, the exception's trace included (error_log() adds the date)
+$errorLog = new ErrorLogHandler();
+$errorLog->setFormatter(new LineFormatter(
+	'%channel%.%level_name%: %message% %context% %extra%',
+	ignoreEmptyContextAndExtra: true,
+	includeStacktraces: true,
+));
+
 // The framework's wiring (gateway, browsers asking ?web=true, the emulator for the others),
-// with the service's: errors and connections go to PHP's error log (docker compose logs
-// services), the context is signed with CONTEXT_SECRET (not without it, with a warning), and
-// the URLs and the emulator come from the web server's environment (config/container.php)
+// with the service's: its logger, the context signed with CONTEXT_SECRET (not without it, with
+// a warning), and the URLs and the emulator from the web server's environment
+// (config/container.php)
 KernelBuilder::for($container->get(Router::class), $container->get(Messages::class))
-	->withLogger(new LineLogger(new PhpErrorLog()))
+	->withLogger(new Logger('octoblue', [$errorLog]))
 	->withContextKey(getenv('CONTEXT_SECRET') ?: '')
 	->withRequestUrl($container->get(RequestUrl::class))
 	->withEmulator($container->get(EmulatorConfig::class))
