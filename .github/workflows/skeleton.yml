@@ -1,0 +1,46 @@
+name: Skeleton
+
+# Creates a service from the skeleton, as its users do (composer create-project), and runs
+# its checks: on changes to the skeleton, and to the framework it uses
+on:
+  push:
+    branches: [main]
+    paths: ['skeleton/**', 'framework/**', '.github/workflows/skeleton.yml']
+  pull_request:
+    paths: ['skeleton/**', 'framework/**', '.github/workflows/skeleton.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    name: Create a service (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Services need PHP 8.4 (lazy objects)
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, simplexml, dom
+          coverage: none
+
+      # In services/, where its path repository (../../framework) resolves
+      - name: Create
+        run: >
+          composer create-project remi-san/minipavi-skeleton services/Created
+          --repository='{"type": "path", "url": "skeleton", "options": {"symlink": false}}'
+          --stability=dev --no-interaction --no-progress
+
+      - name: Pages
+        working-directory: services/Created
+        run: composer lint
+
+      - name: Tests
+        working-directory: services/Created
+        run: composer test
