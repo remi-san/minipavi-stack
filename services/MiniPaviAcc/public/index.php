@@ -17,7 +17,7 @@ use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Http\Url\WithUrls;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
-use MiniPaviService\Vdt\HtmlRenderer;
+use MiniPaviService\Vdt\Screen\HtmlRenderer;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
