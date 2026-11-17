@@ -21,7 +21,7 @@ use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Vdt\Screen\HtmlRenderer;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
+use Nyholm\Psr7Server\ServerRequestCreator;
 
 // minipavi-stack: seul ce dossier public/ est servi par Apache, le reste est dans le dossier parent
 require __DIR__.'/../vendor/autoload.php';
@@ -48,7 +48,7 @@ $signer = $contextSecret === '' ? new UnsignedContext() : new HmacContextSigner(
 // The Kernel reads the HTTP request and sends the response. The service's URLs are computed
 // once (WithUrls); then the first matching handler handles the request: the gateway's requests
 // run the service with MiniPavi's client, browsers asking ?web=true with the HTML one
-// The request is converted to PSR-7 with Nyholm's factories
+// The PSR-7 request is created from the globals with nyholm/psr7-server, and Nyholm's factories
 $psr17 = new Psr17Factory();
 
 (new Kernel(new WithUrls(
@@ -62,4 +62,4 @@ $psr17 = new Psr17Factory();
 		$logger,
 	),
 	$container->get(RequestUrl::class),
-), new PsrHttpFactory($psr17, $psr17, $psr17, $psr17), new ResponseEmitter()))->run();
+), new ServerRequestCreator($psr17, $psr17, $psr17, $psr17), new ResponseEmitter()))->run();
