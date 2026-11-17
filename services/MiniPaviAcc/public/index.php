@@ -14,6 +14,7 @@ use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Http\Url\WithUrls;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
+use MiniPaviService\Vdt\HtmlRenderer;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
@@ -40,7 +41,7 @@ $psr17 = new Psr17Factory();
 (new Kernel(new WithUrls(
 	new Dispatcher(
 		new ServiceRunner($service, new MiniPaviClient(), $logger),
-		new ServiceRunner($service, new HtmlClient(), $logger),
+		new ServiceRunner($service, new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT)), $logger),
 		new EmulatorRedirect($container->get(EmulatorConfig::class), $logger),
 		$logger,
 	),
