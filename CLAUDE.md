@@ -111,6 +111,8 @@ Say in the PR which of these checks were run, and which weren't.
   workflow).
 - Don't turn off or ignore a Mago rule to make an issue go away: fix the code. When a rule
   conflicts with a convention, or Mago's analyzer can't follow correct code, say why in
-  `mago.toml`, ignoring it only in the files concerned.
+  `mago.toml`, ignoring it only in the files concerned. `framework/lint-baseline.toml` holds
+  the issues known when a rule was turned on: don't add new ones to it. After fixing one,
+  regenerate it (`vendor/bin/mago lint --generate-baseline`), or `composer analyse` fails.
 - Document classes and methods with PHPDoc (`/** ... */`, typed `@param` / `@return`).
 - Errors in page XML must give the file and line (`PageXmlException`), as they do now.
