@@ -3,6 +3,8 @@
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Gateway\MiniPaviClient;
+use MiniPaviService\Http\Dispatcher;
+use MiniPaviService\Http\HtmlClient;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Log\ErrorLogLogger;
 use MiniPaviService\Message\Messages;
@@ -19,4 +21,12 @@ $container = require dirname(__DIR__).'/config/container.php';
 // Errors and connections go to PHP's error log (docker compose logs services)
 $logger = new ErrorLogLogger();
 
-(new ServiceRunner(new Service($container->get(Router::class), $container->get(Messages::class), $logger), new MiniPaviClient(), logger: $logger))->run();
+$service = new Service($container->get(Router::class), $container->get(Messages::class), $logger);
+
+// The gateway's requests run the service with MiniPavi's client, browsers asking ?web=true
+// with the HTML one; other browsers are sent to the emulator
+(new Dispatcher(
+	new ServiceRunner($service, new MiniPaviClient(), $logger),
+	new ServiceRunner($service, new HtmlClient(), $logger),
+	logger: $logger,
+))->run();
