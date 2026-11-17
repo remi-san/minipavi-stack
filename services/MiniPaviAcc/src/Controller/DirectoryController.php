@@ -98,10 +98,10 @@ final class DirectoryController extends AbstractController {
 
     // Sends vdt, then reads the code of a service, staying on the page
     private function askInput(int $page, string $vdt = ''): Response {
-        return Response::readInput($vdt, $this->page->inputCommand(), parameters: ['page' => $page]);
+        return Response::readInput($vdt, $this->page->inputCommand(), parameters: new DirectoryParameters($page));
     }
 
     private static function getPageIndex(Request $request): int {
-        return (int) ($request->parameter('page') ?? 0);
+        return $request->parametersAs(DirectoryParameters::class)->page;
     }
 }

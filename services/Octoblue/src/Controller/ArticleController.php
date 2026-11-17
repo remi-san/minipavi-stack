@@ -98,10 +98,10 @@ final class ArticleController extends AbstractController {
 
     // Sends vdt, then reads the next key, staying on the page
     private function askInput(int $pageIndex, string $vdt = ''): Response {
-        return Response::readInput($vdt, $this->page->inputCommand(), parameters: ['page' => $pageIndex]);
+        return Response::readInput($vdt, $this->page->inputCommand(), parameters: new ArticleParameters($pageIndex));
     }
 
     private static function getPageIndex(Request $request): int {
-        return (int)($request->parameter('page') ?? 0);
+        return $request->parametersAs(ArticleParameters::class)->page;
     }
 }
