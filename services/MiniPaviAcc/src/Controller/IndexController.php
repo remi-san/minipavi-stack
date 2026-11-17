@@ -3,6 +3,7 @@
 namespace MiniPaviAcc\Controller;
 
 use MiniPaviService\Controller\AbstractController;
+use MiniPaviService\Controller\NoParameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviAcc\Directory;
@@ -12,7 +13,14 @@ use MiniPaviService\Vdt\Protocol;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\VdtHelper;
 
+/**
+ * @extends AbstractController<NoParameters>
+ */
 final class IndexController extends AbstractController {
+
+    public function parametersType(): string {
+        return NoParameters::class;
+    }
 
     public const NAME = 'home';
 
