@@ -5,7 +5,7 @@
 #   deploy/build.sh Octoblue        ->  dist/Octoblue.tar.gz
 #
 # The archive holds public/ (the web root: point nginx at it), src/, config/ and vendor/,
-# with the framework (remi-san/minipavi-service, from its GitHub repository, as composer.lock
+# with the framework (remi-san/minipavi-service, from Packagist, as composer.lock
 # pins it) in vendor/. Composer runs in the composer:2.8 image, so only Docker is needed here.
 set -eu
 

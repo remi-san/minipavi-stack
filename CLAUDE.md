@@ -11,7 +11,7 @@ documents its API and the page XML format.
 
 | Path | Role |
 |---|---|
-| `services/MiniPaviAcc/`, `services/Octoblue/` | Services built on the framework. They require it from its GitHub repository (`vcs`, `dev-main`), at the commit their `composer.lock` pins. |
+| `services/MiniPaviAcc/`, `services/Octoblue/` | Services built on the framework. They require it from Packagist (`dev-main`), at the commit their `composer.lock` pins. |
 | `skeleton/` | Service to start from (`composer create-project`, into `services/`), checked by the `Skeleton` workflow |
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/`, `deploy/` | Local MiniPavi stack (gateway, emulator, services) and deployment |
 
@@ -25,9 +25,9 @@ The services, and the skeleton, are the framework's only users.
   changes the new version needs in the services and the skeleton, and run their checks.
 - **A framework change and the services together**: change the framework in its repository
   (its own branch and PR), and try it in a service through a `path` repository pointing to a
-  local clone, listed before the `vcs` one in the service's `composer.json` (see "Installing" in
-  the framework's README). Don't commit that `path` repository: once the framework's PR is
-  merged, update the lock files as above.
+  local clone, added to the service's `composer.json` (see "Installing" in the framework's
+  README). Don't commit that `path` repository: once the framework's PR is merged, update the
+  lock files as above.
 - A bug or a feature of the framework is an issue on its repository. Its open issues were
   moved there when it got one; the closed ones stay here, prefixed with `framework:`.
 

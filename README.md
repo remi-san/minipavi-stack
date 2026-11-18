@@ -87,7 +87,7 @@ MiniPaviAcc is built on the MiniPavi service framework, [remi-san/minipavi-servi
 | `config/pages/index.xml` | this repo: welcome page (`type="static"`) |
 | `config/pages/directory.xml` | this repo: directory page shown by the *Guide* key (`type="template"`), filled in with 4 services per page, `{{serviceCount}}`, `{{page}}` and `{{pageCount}}` |
 | `config/services.xml` | this repo: services listed by the *Guide* key (directory) |
-| `composer.json`, `composer.lock` | this repo: the framework, from its GitHub repository (`vcs`, `dev-main`), pinned by the lock file |
+| `composer.json`, `composer.lock` | this repo: the framework, from Packagist (`dev-main`), pinned by the lock file |
 | `vendor/` | installed by Composer, not committed; the framework in `vendor/remi-san/minipavi-service` |
 
 `docker compose up` first runs a one-shot `composer` service that runs `composer install` in

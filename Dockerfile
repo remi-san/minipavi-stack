@@ -71,7 +71,7 @@ COPY --from=src /src/webmedia/ /var/www/html/
 
 # --- Services built on the framework: their Composer packages --------------------
 # Every folder of services/ with a composer.json (MiniPaviAcc, Octoblue...). The
-# framework (remi-san/minipavi-service) comes from its GitHub repository, as their
+# framework (remi-san/minipavi-service) comes from Packagist, as their
 # composer.lock pins it
 FROM composer:2.8 AS services-vendor
 COPY services/ /app/services/

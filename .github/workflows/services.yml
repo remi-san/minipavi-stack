@@ -34,7 +34,7 @@ jobs:
           extensions: mbstring, simplexml, dom
           coverage: none
 
-      # The framework (remi-san/minipavi-service) from its GitHub repository, at the commit
+      # The framework (remi-san/minipavi-service) from Packagist, at the commit
       # composer.lock pins
       - name: Install
         run: composer install --no-interaction --no-progress
