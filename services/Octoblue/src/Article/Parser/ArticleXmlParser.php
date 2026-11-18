@@ -103,7 +103,7 @@ final class ArticleXmlParser {
         $vdt = is_file($path) ? file_get_contents($path) : false;
         if ($vdt === false)
             throw new ArticleXmlException("$at: <image>: Videotex file not found: $path");
-        $screen = Vdt::fromString($vdt)->screen();
+        $screen = new Vdt($vdt)->screen();
         $width = $height = 0;
         for ($row = 1; $row <= Screen::ROWS; $row++)
             for ($col = 1; $col <= Screen::COLS; $col++)
