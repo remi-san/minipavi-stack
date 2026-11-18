@@ -19,11 +19,9 @@ Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home servi
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
 | http://localhost:8083/MiniPaviAcc/ | Home service (MiniPavi's MiniPaviAcc), opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
-| http://localhost:8083/MyService/ | A service linked or created in `services/` (see [Your own services](#your-own-services)), opened in the local emulator (type `http://services/MyService/` on the home page) |
+| http://localhost:8083/MyService/ | A service of your own, in its own Docker stack (see [Your own services](#your-own-services)), opened in the local emulator (type `http://services/MyService/` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
-
-To publish a service on a public server, see [Deploying a service](#deploying-a-service).
 
 ## Services
 
@@ -32,7 +30,7 @@ To publish a service on a public server, see [Deploying a service](#deploying-a-
 | `minipavi`      | `gateway`    | `minipavi.php`: accepts WebSocket, telnet and Asterisk connections, calls the services |
 | `emulator`      | `emulator`   | `emulminitel` web emulator |
 | `webmedia`      | `webmedia`   | WebMedia page (video/sound/images next to a session) |
-| `services`      | `services`   | MiniPavi's `MiniPaviAcc` (home page and directory) and `EXTcall` (bridge to third-party telnet/WS/phone servers), and the services linked or created in `services/` (e.g. `MyService`). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
+| `services`      | `services`   | MiniPavi's `MiniPaviAcc` (home page and directory) and `EXTcall` (bridge to third-party telnet/WS/phone servers), and a proxy to your own services, each in its own Docker stack (e.g. `MyService`). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
 | `asterisk`      | `asterisk`   | Asterisk 22 + spandsp + `app_softmodemminipavi` (profile `asterisk`) |
 
 All images are targets of the single `Dockerfile` and share one download of the
@@ -67,29 +65,47 @@ e.g. after a `MINIPAVI_VERSION` bump that fixes or changes the code.
 
 ## Your own services
 
-Any folder of `services/` with a `public/index.php` file is a PHP service of your own:
-The `services` container serves it at `/<folder name>`, with `GATEWAY_URL`, `EMULATOR_URL` and `CONTEXT_SECRET` in its environment.
-`services/` ignores everything this repository doesn't track, so they are created there or
-linked there.
+A service of your own runs in its own Docker stack, from its own repository, and the
+`services` container proxies `http://services/<Name>/` to it: the gateway and the home page
+reach it there, as if it were served by this stack, like MiniPaviAcc and EXTcall.
 
-### Services in their own repositories
+This stack's network is named `minipavi`. Join it from the service's `compose.yaml`, with an
+alias the stack reaches it at:
 
-A service can live in its own repository. To run it in this stack, clone it next to this
-repository and link it into `services/`:
+```yaml
+services:
+  web:                          # the service's HTTP server
+    # ...
+    networks:
+      default:
+      minipavi:
+        aliases: [my-service]   # http://my-service/ from this stack
 
-```sh
-git clone git@github.com:<owner>/my-service.git ../my-service
-ln -s ../../my-service services/MyService
-(cd services/MyService && composer install)
-docker compose up -d --build services   # http://localhost:8083/MyService/
+networks:
+  minipavi:
+    external: true
 ```
 
-The `services` container mounts this repository's parent folder, read-only, so that the link
-resolves there too (set `STACK_DIR` in `.env` if this repository's folder isn't named
-`minipavi-stack`). A linked service installs its own `vendor/`: the `composer` service only
-installs those of the folders of `services/`. Edits to its files show up on the next
-connection. To reach it from the Minitel, type its URL, `http://services/MyService/`, on the
-home page, or make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`).
+Then list it in this stack's `.env`, as `Name=URL` entries separated by spaces, and restart
+the `services` container:
+
+```sh
+LOCAL_SERVICES="MyService=http://my-service/"   # in .env
+docker compose up -d services   # http://localhost:8083/MyService/
+```
+
+Start this stack first, as it creates the `minipavi` network. A service can also be reached
+on a port of the host, without joining the network (e.g.
+`Other=http://host.docker.internal:8001/`). On the Minitel, type its URL,
+`http://services/MyService/`, on the home page, or make it the gateway's default service
+(`MINIPAVI_DEFAULT_URL` in `.env`).
+
+The proxy strips `/<Name>`: the service sees `/page` for `/MyService/page`, with
+`X-Forwarded-Prefix: /MyService` and `X-Forwarded-Host`. The URLs it builds for the gateway
+(e.g. its next page) must be `http://services/MyService/...`: a `Location` header to its own
+address is rewritten, but not URLs in its answers. A request from a browser rather than the
+gateway opens the service in the local emulator, so the service doesn't have to. Its own
+settings (e.g. the key signing its context) are in its own stack.
 
 ### On the host
 
