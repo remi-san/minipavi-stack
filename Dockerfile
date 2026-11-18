@@ -79,7 +79,7 @@ RUN for dir in /app/services/*/; do \
 FROM web AS services
 # Services built on the framework (those linked or created in services/): services/,
 # outside the site, with just each service's public/ folder served at /<folder name>
-# (e.g. /Octoblue). The image has its own copy, under /app; Compose
+# (e.g. /MyService). The image has its own copy, under /app; Compose
 # mounts the folder instead (SERVICES_DIR), within the stack's parent folder so that
 # services linked there (symlinks to clones beside the stack) resolve. Which services
 # there are is only known when the container starts: services-aliases writes Apache's

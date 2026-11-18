@@ -19,7 +19,7 @@ Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home servi
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
 | http://localhost:8083/MiniPaviAcc/ | Home service (MiniPavi's MiniPaviAcc), opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
-| http://localhost:8083/Octoblue/ | Octoblue Studio service, when linked into `services/` (see [Services in their own repositories](#services-in-their-own-repositories)), opened in the local emulator (type `http://services/Octoblue/` on the home page) |
+| http://localhost:8083/MyService/ | A service linked or created in `services/` (see [Services built on the framework](#services-built-on-the-framework)), opened in the local emulator (type `http://services/MyService/` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
@@ -32,7 +32,7 @@ To publish a service on a public server, see [Deploying a service](#deploying-a-
 | `minipavi`      | `gateway`    | `minipavi.php`: accepts WebSocket, telnet and Asterisk connections, calls the services |
 | `emulator`      | `emulator`   | `emulminitel` web emulator |
 | `webmedia`      | `webmedia`   | WebMedia page (video/sound/images next to a session) |
-| `services`      | `services`   | MiniPavi's `MiniPaviAcc` (home page and directory) and `EXTcall` (bridge to third-party telnet/WS/phone servers), and the services linked or created in `services/` (e.g. `Octoblue`). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
+| `services`      | `services`   | MiniPavi's `MiniPaviAcc` (home page and directory) and `EXTcall` (bridge to third-party telnet/WS/phone servers), and the services linked or created in `services/` (e.g. `MyService`). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
 | `asterisk`      | `asterisk`   | Asterisk 22 + spandsp + `app_softmodemminipavi` (profile `asterisk`) |
 
 All images are targets of the single `Dockerfile` and share one download of the
@@ -47,7 +47,7 @@ third-party servers) are the upstream folders, unmodified, served at `/MiniPaviA
 
 - MiniPaviAcc's directory is its `paviacc.conf`: minipavi.fr services, and third-party servers
   through minipavi.fr's EXTcall, all reached on the internet. A local service is opened by
-  typing its URL as the code on the home page, e.g. `http://services/Octoblue/`.
+  typing its URL as the code on the home page, e.g. `http://services/MyService/`.
 - EXTcall's servers and connect key (`Key123456`) are in its `extcall.conf`. The gateway
   accepts that key in addition to `MINIPAVI_CONNECT_KEY`.
 
@@ -76,23 +76,21 @@ there.
 
 ### Services in their own repositories
 
-A service can live in its own repository, as Octoblue does:
-[remi-san/octoblue-minitel](https://github.com/remi-san/octoblue-minitel), the Minitel version of
-[octobluestudio.com](https://octobluestudio.com/). To run it in this stack, clone it next to
-this repository and link it into `services/`:
+A service can live in its own repository. To run it in this stack, clone it next to this
+repository and link it into `services/`:
 
 ```sh
-git clone git@github.com:remi-san/octoblue-minitel.git ../octoblue-minitel
-ln -s ../../octoblue-minitel services/Octoblue
-(cd services/Octoblue && composer install)
-docker compose up -d --build services   # http://localhost:8083/Octoblue/
+git clone git@github.com:<owner>/my-service.git ../my-service
+ln -s ../../my-service services/MyService
+(cd services/MyService && composer install)
+docker compose up -d --build services   # http://localhost:8083/MyService/
 ```
 
 The `services` container mounts this repository's parent folder, read-only, so that the link
 resolves there too (set `STACK_DIR` in `.env` if this repository's folder isn't named
 `minipavi-stack`). A linked service installs its own `vendor/`: the `composer` service only
 installs those of the folders of `services/`. Edits to its config show up on the next
-connection. On the Minitel, type `http://services/Octoblue/` on the home page.
+connection. On the Minitel, type `http://services/MyService/` on the home page.
 
 ## Developing your own service
 
@@ -179,10 +177,9 @@ deploy/build.sh MyService         # dist/MyService.tar.gz
 ```
 
 It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
-`vendor/`: the server needs neither Composer nor this repository. Octoblue's repository,
-[remi-san/octoblue-minitel](https://github.com/remi-san/octoblue-minitel), has a complete example: its own build script, its nginx
-site (`minitel.octoblue.com`, HTTP and HTTPS without a redirect, the context's secret key in
-a root-only file), and the steps to install, update and check a release.
+`vendor/`: the server needs neither Composer nor this repository. On the server, an nginx
+site can serve `public/` over HTTP and HTTPS without a redirect, with the context's secret key in a
+root-only file.
 
 ## Tools
 
@@ -204,7 +201,7 @@ x columns and y rows (negative: left, up; put `--` before the arguments, or a ne
 number is read as an option):
 
 ```sh
-cd services/Octoblue && composer install                         # a service with .vdt files
+cd services/MyService && composer install                        # a service with .vdt files
 vendor/bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
 vendor/bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```

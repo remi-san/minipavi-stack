@@ -10,15 +10,14 @@ unmodified from the upstream release) and, optionally, Asterisk with the V23 sof
 |---|---|
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/` | The stack: one Dockerfile, one target per image, from one download of the upstream release (`MINIPAVI_VERSION`); `gateway/patches/` fixes upstream bugs at build time |
 | `services/browser-redirect.php` | Opens browser requests to MiniPaviAcc and EXTcall in the local emulator |
-| `services/` (the rest) | Git-ignored: services built on the framework, linked there (symlinks to clones beside this repository, e.g. `services/Octoblue` → `../../octoblue-minitel`) or created there, served by the stack at `http://services/<folder>/` |
+| `services/` (the rest) | Git-ignored: services built on the framework, linked there (symlinks to clones beside this repository, e.g. `services/MyService` → `../../my-service`) or created there, served by the stack at `http://services/<folder>/` |
 | `deploy/build.sh` | Builds a release of a service of `services/` |
 
-The MiniPavi service framework, the skeleton to start a service from, and Octoblue each have
-their own repository (with its own CLAUDE.md):
+The MiniPavi service framework and the skeleton to start a service from each have their own
+repository (with its own CLAUDE.md):
 [remi-san/minipavi-service](https://github.com/remi-san/minipavi-service),
-[remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton),
-[remi-san/octoblue-minitel](https://github.com/remi-san/octoblue-minitel). Their work happens
-there; this repository only runs them.
+[remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton). So do
+the services linked into `services/`. Their work happens there; this repository only runs them.
 
 ## Workflow for fixing an issue
 
@@ -82,7 +81,7 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. For each issue:
 - **In the emulator**: for anything a user sees, open <http://localhost:8081/> and go through
   the affected screens: MiniPaviAcc's home page and directory (*Guide*), EXTcall
   (<http://localhost:8083/EXTcall/?cid=retrocampus>), and a linked service (type its URL,
-  e.g. `http://services/Octoblue/`, on the home page).
+  e.g. `http://services/MyService/`, on the home page).
 - **Shell scripts**: `sh -n` on every changed one.
 
 Say in the PR which of these checks were run, and which weren't.

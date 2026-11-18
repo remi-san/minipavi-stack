@@ -66,9 +66,9 @@ services:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
       # Services built on the framework (each one's public/ at /<folder name>, e.g.
-      # /Octoblue; src/, config/, vendor/ beside it), editable without rebuilding.
+      # /MyService; src/, config/, vendor/ beside it), editable without rebuilding.
       # The stack's parent folder, read-only, so that the services linked into
-      # services/ (symlinks to clones beside the stack, e.g. ../../octoblue-minitel)
+      # services/ (symlinks to clones beside the stack, e.g. ../../my-service)
       # resolve there too
       - ..:/workspace:ro
     environment:
