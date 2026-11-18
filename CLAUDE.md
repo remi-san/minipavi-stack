@@ -12,17 +12,19 @@ documents its API and the page XML format.
 | Path | Role |
 |---|---|
 | `services/MiniPaviAcc/`, `services/MyService/` | Services built on the framework. They require it from Packagist (`dev-main`), at the commit their `composer.lock` pins. |
-| `skeleton/` | Service to start from (`composer create-project`, into `services/`), checked by the `Skeleton` workflow |
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/`, `deploy/` | Local MiniPavi stack (gateway, emulator, services) and deployment |
 
-The services, and the skeleton, are the framework's only users.
+The services, and the skeleton
+([remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton),
+the service to start from, in its own repository too), are the framework's only users.
 
 ## Working with the framework
 
 - **A new framework version** reaches the services when their lock files are updated:
   `composer update remi-san/minipavi-service` in each `services/<name>/` (or
   `docker compose run --rm composer update remi-san/minipavi-service`). Do it in a PR, with the
-  changes the new version needs in the services and the skeleton, and run their checks.
+  changes the new version needs in the services, and run their checks. The skeleton, in its
+  own repository, follows the framework's `main`: its CI checks it every week.
 - **A framework change and the services together**: change the framework in its repository
   (its own branch and PR), and try it in a service through a `path` repository pointing to a
   local clone, added to the service's `composer.json` (see "Installing" in the framework's
@@ -48,7 +50,7 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
    merged into a dead branch).
 3. **Make small commits** that follow the Karma convention (below). Each commit does one
    thing and leaves the code working. A refactoring, a behaviour change, and the docs update are
-   separate commits. Stage the paths you changed (`git add services skeleton ...`), not
+   separate commits. Stage the paths you changed (`git add services ...`), not
    `git add -A`: `.claude/` is untracked, and may hold other sessions' worktrees.
 4. **Verify** before pushing (see [Checking a change](#checking-a-change)).
 5. **Push and open a PR** against `main`:
@@ -78,7 +80,7 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
   - `perf`: performance
   - `test`: tests
   - `chore`: build, tooling, dependencies
-- **scope**: the part touched, e.g. `minipaviacc`, `myservice`, `skeleton`, `docker`, `deploy`.
+- **scope**: the part touched, e.g. `minipaviacc`, `myservice`, `docker`, `deploy`.
 - **subject**: imperative, present tense, lowercase, no final period, about 70 characters at
   most. For example, `fix(myservice): show the last page of an article`.
 - **body** (optional): why the change was made and how it differs from before, wrapped at 72
@@ -94,9 +96,6 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
   (functional tests with the framework's `ServiceTester`, `tests/`) and `composer lint` (its
   pages). The `Services` workflow runs them on PHP 8.4 and 8.5 when a service changes, its
   `composer.lock` included. Add a test for a change to what a service shows or how it reacts.
-- **Skeleton**: the `Skeleton` workflow creates a service from it (`composer create-project`,
-  into `services/Created`) and runs its `cs`, `analyse` (Mago), `lint` and `test`. Do the same
-  locally for a change to the skeleton, then delete `services/Created`.
 - **In the stack**: for anything that changes what a service shows or how it reacts, run
   `docker compose up -d --build services`. Then open <http://localhost:8081/> (MiniPaviAcc,
   code `myservice` for MyService) and go through the affected screens. Check
@@ -108,7 +107,4 @@ Say in the PR which of these checks were run, and which weren't.
 
 - The services need PHP 8.4 (lazy objects). Prefer `final` and `readonly` classes, enums over
   string constants, and typed parameters and returns.
-- The skeleton follows the framework's style: Mago's formatter (PER Coding Style), with
-  `declare(strict_types=1)`, and its linter and analyzer (`skeleton/mago.toml`). Don't turn off
-  or ignore a Mago rule to make an issue go away: fix the code.
 - Document classes and methods with PHPDoc (`/** ... */`, typed `@param` / `@return`).

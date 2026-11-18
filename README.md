@@ -157,15 +157,18 @@ and templates, controllers, routing.
 
 ### From the skeleton
 
-[`skeleton/`](skeleton/) is a service to start from: a home page asking for the user's name and
-greeting them, with its controller, messages, container and functional test. Create yours
-in `services/`, from the root of the repository:
+[The skeleton](https://github.com/remi-san/minipavi-service-skeleton)
+(`remi-san/minipavi-service-skeleton`) is a service to start from: a home page asking for the
+user's name and greeting them, with its controller, messages, container and functional test.
+Create yours in `services/`, from the root of the repository:
 
 ```sh
-composer create-project remi-san/minipavi-skeleton services/MyService \
-  --repository='{"type": "path", "url": "skeleton", "options": {"symlink": false}}' --stability=dev
+composer create-project remi-san/minipavi-service-skeleton services/MyService --stability=dev
 docker compose up -d --build services   # http://localhost:8083/MyService/ (the gateway: http://services/MyService/)
 ```
+
+Until the skeleton is on Packagist, add this to `composer create-project`:
+`--repository='{"type": "vcs", "url": "https://github.com/remi-san/minipavi-service-skeleton"}'`.
 
 Then, in `services/MyService/`:
 
@@ -182,8 +185,8 @@ Then, in `services/MyService/`:
 formatter, linter and analyzer, `mago.toml`). Rename it in `composer.json` (`name`, and the `App\`
 namespace if you wish). To reach it from the Minitel, add it to
 `services/MiniPaviAcc/config/services.xml` (code and URL `http://services/MyService/`), or
-make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`). The `Skeleton`
-workflow creates a service from the skeleton and runs its checks.
+make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`). The skeleton's own
+repository checks it, by creating a service from it.
 
 ### On the host
 
