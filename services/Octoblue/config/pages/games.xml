@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 List of the games of the Octoblue service. The page format is documented in
-framework/README.md. The choices typed in the <input> are mapped to the game articles
+vendor/remi-san/minipavi-service/README.md. The choices typed in the <input> are mapped to the game articles
 in public/index.php.
 -->
 <page type="static" keyboard="lowercase" echo="off" scroll="off"
