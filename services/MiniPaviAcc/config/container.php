@@ -36,9 +36,11 @@ return (new ContainerBuilder())->addDefinitions([
 
 	// The texts shown on screen: config/messages.xml over the framework's, checked to have every
 	// message of the framework and of the service
-	Messages::class => factory(fn() => (new MessagesXmlParser())
-		->parseFile("$config/messages.xml", Messages::defaults())
-		->check(FrameworkMessage::class, AccMessage::class)),
+	Messages::class => factory(function () use ($config) {
+		$parser = new MessagesXmlParser();
+
+		return $parser->parseFile("$config/messages.xml", $parser->defaults())->check(FrameworkMessage::class, AccMessage::class);
+	}),
 	// Pages redefine those messages for their screen
 	PageXmlParser::class => create()->constructor(get(Messages::class)),
 
