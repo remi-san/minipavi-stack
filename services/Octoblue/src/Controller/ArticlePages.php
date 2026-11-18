@@ -2,19 +2,20 @@
 
 namespace Octoblue\Controller;
 
-use MiniPaviService\Controller\Pagination\PaginatedController;
+use MiniPaviService\Controller\Pagination\PaginatedList;
 use MiniPaviService\Controller\Pagination\Paginator;
+use MiniPaviService\Controller\Pagination\ShownPage;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Minitel\FunctionKey;
-use MiniPaviService\Page;
 use Octoblue\Article\{Article, Layout};
 
 /**
- * Text screen: an article, shown one page at a time in the template config/pages/article.xml.
- * Suite (or Envoi) and Retour change page, Sommaire goes back to the article's parent.
+ * Text screen: an article, laid out in pages shown one at a time by a PaginatedController, in
+ * the template config/pages/article.xml. Suite (or Envoi) and Retour change page, Sommaire
+ * goes back to the article's parent.
  */
-final class ArticleController extends PaginatedController {
+final readonly class ArticlePages implements PaginatedList {
 
     // Text area of config/pages/article.xml: from column 2, rows 6 to 21
     public const COL = 2;
@@ -25,19 +26,17 @@ final class ArticleController extends PaginatedController {
     private array $pages;
 
     public function __construct(
-        Page $page,
         private Article $article,
     ) {
-        parent::__construct($page);
         $this->pages = (new Layout(self::COL, self::WIDTH, self::LINES_PER_PAGE))->pages($article);
     }
 
     // The items are the pages laid out, one per page
-    protected function itemCount(): int {
+    public function itemCount(): int {
         return count($this->pages);
     }
 
-    protected function itemsPerPage(): int {
+    public function itemsPerPage(): int {
         return 1;
     }
 
@@ -46,7 +45,7 @@ final class ArticleController extends PaginatedController {
      * with text, heading and col) and {{images}} (each with file and row), besides the
      * paginator's ({{page}}, {{pageCount}}...)
      */
-    protected function pageData(Paginator $paginator): array {
+    public function pageData(Paginator $paginator): array {
         return [
             'title' => $this->article->title,
             'subtitle' => $this->article->subtitle,
@@ -55,11 +54,11 @@ final class ArticleController extends PaginatedController {
         ];
     }
 
-    protected function onOtherKey(Request $request, Paginator $paginator): Response {
+    public function onOtherKey(Request $request, ShownPage $page): Response {
         return match ($request->functionKey()) {
             FunctionKey::Summary => Response::goTo($this->article->parent),
-            FunctionKey::Send => $this->turn($request, 1),
-            default => $this->stay($paginator),
+            FunctionKey::Send => $page->turn(1),
+            default => $page->stay(),
         };
     }
 }

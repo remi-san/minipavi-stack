@@ -4,10 +4,11 @@
 // Used by public/index.php, and by the tests (tests/), so they run the service as served.
 
 use DI\ContainerBuilder;
-use MiniPaviAcc\Controller\DirectoryController;
+use MiniPaviAcc\Controller\DirectoryList;
 use MiniPaviAcc\Controller\IndexController;
 use MiniPaviAcc\Directory;
 use MiniPaviAcc\Directory\Parser\ServicesXmlParser;
+use MiniPaviService\Controller\Pagination\PaginatedController;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
@@ -51,14 +52,14 @@ return (new ContainerBuilder())->addDefinitions([
 	'controller.'.IndexController::NAME => create(IndexController::class)
 		->constructor(get('page.index'), get(Directory::class))
 		->lazy(),
-	'controller.'.DirectoryController::NAME => create(DirectoryController::class)
-		->constructor(get('page.directory'), get(Directory::class))
+	'controller.'.DirectoryList::NAME => create(PaginatedController::class)
+		->constructor(get('page.directory'), create(DirectoryList::class)->constructor(get(Directory::class)))
 		->lazy(),
 
 	RouterBuilder::class => create()
 		->constructor(IndexController::NAME)
 		->method('addRoute', IndexController::NAME, get('controller.'.IndexController::NAME))
-		->method('addRoute', DirectoryController::NAME, get('controller.'.DirectoryController::NAME)),
+		->method('addRoute', DirectoryList::NAME, get('controller.'.DirectoryList::NAME)),
 	// Fails if the default route isn't a route
 	Router::class => factory([RouterBuilder::class, 'build']),
 ])->build();

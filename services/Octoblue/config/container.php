@@ -4,6 +4,7 @@
 // Used by public/index.php, and by the tests (tests/), so they run the service as served.
 
 use DI\ContainerBuilder;
+use MiniPaviService\Controller\Pagination\PaginatedController;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
@@ -14,7 +15,7 @@ use MiniPaviService\Message\MessagesXmlParser;
 use Octoblue\OctoblueMessage;
 use MiniPaviService\Page\Parser\PageXmlParser;
 use Octoblue\Article\Parser\ArticleXmlParser;
-use Octoblue\Controller\ArticleController;
+use Octoblue\Controller\ArticlePages;
 use Octoblue\Controller\MenuController;
 use function DI\create;
 use function DI\factory;
@@ -44,7 +45,7 @@ $definitions = [
 	// Pages redefine those messages for their screen
 	PageXmlParser::class => create()->constructor(get(Messages::class)),
 
-	ArticleXmlParser::class => create()->constructor("$config/pages", ArticleController::WIDTH, ArticleController::LINES_PER_PAGE),
+	ArticleXmlParser::class => create()->constructor("$config/pages", ArticlePages::WIDTH, ArticlePages::LINES_PER_PAGE),
 
 	'page.home' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/home.xml"),
 	'page.games' => factory([PageXmlParser::class, 'parseFile'])->parameter('file', "$config/pages/games.xml"),
@@ -69,8 +70,8 @@ $routes = create()
 foreach (glob("$config/articles/*.xml") as $file) {
 	$route = basename($file, '.xml');
 	$definitions["article.$route"] = factory([ArticleXmlParser::class, 'parseFile'])->parameter('file', $file);
-	$definitions["controller.$route"] = create(ArticleController::class)
-		->constructor(get('page.article'), get("article.$route"))
+	$definitions["controller.$route"] = create(PaginatedController::class)
+		->constructor(get('page.article'), create(ArticlePages::class)->constructor(get("article.$route")))
 		->lazy();
 	$routes->method('addRoute', $route, get("controller.$route"));
 }
