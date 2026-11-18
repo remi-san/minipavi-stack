@@ -167,8 +167,7 @@ composer create-project remi-san/minipavi-service-skeleton services/MyService --
 docker compose up -d --build services   # http://localhost:8083/MyService/ (the gateway: http://services/MyService/)
 ```
 
-Until the skeleton is on Packagist, add this to `composer create-project`:
-`--repository='{"type": "vcs", "url": "https://github.com/remi-san/minipavi-service-skeleton"}'`.
+`--stability=dev` takes the skeleton's `main` (from Packagist).
 
 Then, in `services/MyService/`:
 
