@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Article format: see about.xml -->
-<article title="Actualité" parent="home">
-	<section title="L'Alchimie du Jeu, c'est fini">
-		<field name="Le">9 mai 2022</field>
-		<p>Le festival de l'Alchimie du Jeu s'est tenu ce week-end à Toulouse. C'était la première présentation au public de la version quasi finale de La Caverne aux 1001 Génies.</p>
-	</section>
-</article>
