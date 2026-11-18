@@ -1,2 +1,4 @@
 .env
 .claude/worktrees
+# Your own services (see config/local-services.example.xml)
+/config/local-services.xml

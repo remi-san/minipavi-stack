@@ -56,7 +56,7 @@ services:
       WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
 
   # MiniPavi's MiniPaviAcc and EXTcall, and a proxy to your own services (each in
-  # its own Docker stack, see LOCAL_SERVICES), called by the gateway at
+  # its own Docker stack, see config/local-services.example.xml), called by the gateway at
   # http://services/... Opened in a browser (http://localhost:8083/MiniPaviAcc/), a
   # service redirects to the local emulator, which loads it through the gateway.
   services:
@@ -64,9 +64,11 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
+    volumes:
+      # Your own services, in local-services.xml (git-ignored): proxied at /<code>/
+      # and listed in MiniPaviAcc's directory, read when the container starts
+      - ./config:/etc/minipavi/config:ro
     environment:
-      # Your own services, each proxied at /<Name>/: "Name=URL ..." (see .env.example)
-      LOCAL_SERVICES: ${LOCAL_SERVICES:-}
       # Where browser requests are sent (browser-redirect.php)
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
