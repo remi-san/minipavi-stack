@@ -6,6 +6,7 @@ namespace Octoblue\Tests;
 
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Core\Router;
+use MiniPaviService\Core\ContextSerializer;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Testing\ServiceTester;
@@ -25,7 +26,7 @@ final class OctoblueTest extends TestCase
     protected function setUp(): void
     {
         $container = require __DIR__ . '/../config/container.php';
-        $this->tester = new ServiceTester(new Service($container->get(Router::class), $container->get(Messages::class)));
+        $this->tester = new ServiceTester(new Service($container->get(Router::class), $container->get(Messages::class), new ContextSerializer($container->get(Router::class))));
     }
 
     public function testConnectionShowsTheMenu(): void
