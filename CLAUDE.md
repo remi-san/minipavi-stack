@@ -11,7 +11,8 @@ documents its API and the page XML format.
 
 | Path | Role |
 |---|---|
-| `services/MiniPaviAcc/`, `services/Octoblue/` | Services built on the framework. They require it from Packagist (`dev-main`), at the commit their `composer.lock` pins. |
+| `services/MiniPaviAcc/` | The home service, built on the framework. It requires it from Packagist (`dev-main`), at the commit its `composer.lock` pins. |
+| `services/` (the rest) | Git-ignored: services linked there (symlinks to clones beside this repository, e.g. `services/Octoblue` → `../../octoblue-minitel`, [remi-san/octoblue-minitel](https://github.com/remi-san/octoblue-minitel)) or created there, served by the stack too |
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/`, `deploy/` | Local MiniPavi stack (gateway, emulator, services) and deployment |
 
 The services, and the skeleton
@@ -80,9 +81,9 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
   - `perf`: performance
   - `test`: tests
   - `chore`: build, tooling, dependencies
-- **scope**: the part touched, e.g. `minipaviacc`, `octoblue`, `docker`, `deploy`.
+- **scope**: the part touched, e.g. `minipaviacc`, `docker`, `deploy`.
 - **subject**: imperative, present tense, lowercase, no final period, about 70 characters at
-  most. For example, `fix(octoblue): show the last page of an article`.
+  most. For example, `fix(minipaviacc): page the directory by 4 services`.
 - **body** (optional): why the change was made and how it differs from before, wrapped at 72
   columns.
 - **footer**: `Refs #<n>` on intermediate commits, and `Closes #<n>` on the commit that
@@ -97,9 +98,9 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
   pages). The `Services` workflow runs them on PHP 8.4 and 8.5 when a service changes, its
   `composer.lock` included. Add a test for a change to what a service shows or how it reacts.
 - **In the stack**: for anything that changes what a service shows or how it reacts, run
-  `docker compose up -d --build services`. Then open <http://localhost:8081/> (MiniPaviAcc,
-  code `octoblue` for Octoblue) and go through the affected screens. Check
-  `docker compose logs services` for errors.
+  `docker compose up -d --build services`. Then open <http://localhost:8081/> (MiniPaviAcc;
+  code `octoblue` for Octoblue, when linked into `services/`) and go through the affected
+  screens. Check `docker compose logs services` for errors.
 
 Say in the PR which of these checks were run, and which weren't.
 
