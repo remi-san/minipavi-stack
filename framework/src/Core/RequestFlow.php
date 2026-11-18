@@ -8,8 +8,8 @@ use MiniPaviService\Controller\Flow;
 use MiniPaviService\Controller\Parameters\Parameters;
 use MiniPaviService\Gateway\CallMode;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\InputCommand;
 use MiniPaviService\Minitel\Terminal;
-use MiniPaviService\Page\InputCommand;
 use MiniPaviService\Vdt\Vdt;
 
 /**
@@ -53,7 +53,7 @@ final class RequestFlow implements Flow
         ?string $next = null,
         ?CallMode $directCall = null,
     ): GatewayResponse {
-        return new GatewayResponse($vdt, $this->context->serialize(), $next, $command?->toArray(), $directCall);
+        return new GatewayResponse($vdt, $this->context->serialize(), $next, $command, $directCall);
     }
 
     public function goTo(string $route, ?Parameters $parameters = null): GatewayResponse

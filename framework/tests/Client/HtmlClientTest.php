@@ -14,11 +14,12 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Signing\HmacContextSigner;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\InputCommand;
 use MiniPaviService\Http\ServiceRunner;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Minitel\FunctionKey;
-use MiniPaviService\Page\InputCommand;
+use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\HttpRequests;
 use MiniPaviService\Tests\Support\MemoryLogger;
@@ -60,20 +61,16 @@ final class HtmlClientTest extends TestCase
 
     public function testKeyPressedWithWhatWasTyped(): void
     {
+        // The page the key is pressed on: its hidden values, posted back as they are
         $screen = VdtHelper::setPos(1, row: 1)->append(Vdt::text('Menu'));
-        $command = InputCommand::text(
-            1,
-            row: 2,
-            length: 4,
-            validWith: FunctionKey::masks(FunctionKey::Send),
-        )->toArray();
-        $form = [
-            'key' => 'ENVOI',
-            'content' => ['36', '15'],
-            'context' => '{"route":"menu"}',
-            'screen' => base64_encode($screen->toString()),
-            'command' => (string) json_encode($command),
-        ];
+        $page = self::page(
+            new GatewayResponse(
+                $screen,
+                '{"route":"menu"}',
+                command: new InputCommand(new InputField(row: 2, col: 1, length: 4, validWith: [FunctionKey::Send])),
+            ),
+        );
+        $form = ['key' => 'ENVOI', 'content' => ['36', '15']] + self::hiddenValues($page);
 
         $request = self::client()
             ->request(
@@ -89,8 +86,31 @@ final class HtmlClientTest extends TestCase
         ]);
         // With the page posted back: its screen and its input command
         self::assertEquals($screen, $request->clientState->screen);
-        self::assertSame('InputTxt', $request->clientState->command['name'] ?? null);
-        self::assertSame(2, $request->clientState->command['param']['y'] ?? null);
+        self::assertEquals(
+            new InputCommand(new InputField(row: 2, col: 1, length: 4, validWith: [FunctionKey::Send])),
+            $request->clientState->command,
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function commandsThatCantBeRead(): iterable
+    {
+        yield 'not JSON' => ['not a command'];
+        yield 'without its field' => ['{"validWith":["ENVOI"]}'];
+        yield 'off the screen' => ['{"row":30,"col":1,"length":4,"lines":1}'];
+    }
+
+    #[DataProvider('commandsThatCantBeRead')]
+    public function testCommandPostedBackThatCantBeReadIsNone(string $command): void
+    {
+        $form = ['key' => 'ENVOI', 'command' => $command];
+
+        $request = self::client()
+            ->request(HttpRequests::posting('Mozilla/5.0', ['web' => 'true'], $form), self::SERVICE_URL);
+
+        self::assertNull($request->clientState->command);
     }
 
     public function testUnknownKeyIsAConnection(): void
@@ -159,13 +179,10 @@ final class HtmlClientTest extends TestCase
             new GatewayResponse(
                 new Vdt(),
                 '{}',
-                command: InputCommand::text(
-                    16,
-                    row: 24,
-                    length: 2,
-                    validWith: FunctionKey::masks(FunctionKey::Send),
-                    prefill: 'ab',
-                )->toArray(),
+                command: new InputCommand(
+                    new InputField(row: 24, col: 16, length: 2, validWith: [FunctionKey::Send]),
+                    ['ab'],
+                ),
             ),
         );
 
@@ -184,14 +201,10 @@ final class HtmlClientTest extends TestCase
             new GatewayResponse(
                 new Vdt(),
                 '{}',
-                command: InputCommand::message(
-                    1,
-                    row: 13,
-                    width: 40,
-                    height: 2,
-                    validWith: FunctionKey::masks(FunctionKey::Send),
-                    prefill: ['l1', 'l2'],
-                )->toArray(),
+                command: new InputCommand(
+                    new InputField(row: 13, col: 1, length: 40, lines: 2, validWith: [FunctionKey::Send]),
+                    ['l1', 'l2'],
+                ),
             ),
         );
 
@@ -205,12 +218,12 @@ final class HtmlClientTest extends TestCase
             new GatewayResponse(
                 new Vdt(),
                 '{}',
-                command: InputCommand::text(
-                    1,
+                command: new InputCommand(new InputField(
                     row: 1,
+                    col: 1,
                     length: 1,
-                    validWith: FunctionKey::masks(FunctionKey::Send, FunctionKey::Next),
-                )->toArray(),
+                    validWith: [FunctionKey::Send, FunctionKey::Next],
+                )),
             ),
         );
 
@@ -250,12 +263,7 @@ final class HtmlClientTest extends TestCase
             new GatewayResponse(
                 $before,
                 '{"route":"directory"}',
-                command: InputCommand::text(
-                    7,
-                    row: 23,
-                    length: 23,
-                    validWith: FunctionKey::masks(FunctionKey::Send),
-                )->toArray(),
+                command: new InputCommand(new InputField(row: 23, col: 7, length: 23, validWith: [FunctionKey::Send])),
             ),
         );
         $form = ['key' => 'ENVOI'] + self::hiddenValues($page);

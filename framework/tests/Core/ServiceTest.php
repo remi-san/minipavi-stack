@@ -15,11 +15,13 @@ use MiniPaviService\Core\Service;
 use MiniPaviService\Gateway\CallMode;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\InputCommand;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Message\MessagesException;
+use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Terminal;
-use MiniPaviService\Page\InputCommand;
 use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\ClearAndShow;
 use MiniPaviService\Tests\Support\MemoryLogger;
@@ -282,12 +284,12 @@ final class ServiceTest extends TestCase
 
     public function testReadInputAnswersWithTheCommand(): void
     {
-        $command = new InputCommand(['COMMAND' => ['name' => 'InputTxt', 'param' => ['x' => 1]]]);
+        $command = new InputCommand(new InputField(row: 2, col: 1, length: 4, validWith: [FunctionKey::Send]));
 
         $answer = $this->answerTo(Response::readInput(new Vdt('Code ?'), $command));
 
         self::assertSame('Code ?', $answer->vdt->toString());
-        self::assertSame($command->toArray(), $answer->command);
+        self::assertSame($command, $answer->command);
         self::assertNull($answer->next);
         self::assertNull($answer->directCall);
         // What is typed comes back to the controller, reading it
