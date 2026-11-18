@@ -63,38 +63,26 @@ COPY --from=src /src/emulminitel/ /var/www/html/
 FROM web AS webmedia
 COPY --from=src /src/webmedia/ /var/www/html/
 
-# --- Your own services: their Composer packages ---------------------------------
-# Every folder of services/ with a composer.json (none is tracked here: those linked
-# or created there), as their composer.lock pins them
-FROM composer:2.8 AS services-vendor
-COPY services/ /app/services/
-RUN for dir in /app/services/*/; do \
-        [ -f "$dir/composer.json" ] || continue; \
-        composer install -d "$dir" --no-dev --no-interaction --no-progress --optimize-autoloader || exit 1; \
-    done
-
-# --- MiniPaviAcc (home service), EXTcall (bridge to third-party servers) and your
-# own services
+# --- MiniPaviAcc (home service), EXTcall (bridge to third-party servers) and a
+# proxy to your own services
 FROM web AS services
-# Your own services (those linked or created in services/): services/,
-# outside the site, with just each service's public/ folder served at /<folder name>
-# (e.g. /MyService). The image has its own copy, under /app; Compose
-# mounts the folder instead (SERVICES_DIR), within the stack's parent folder so that
-# services linked there (symlinks to clones beside the stack) resolve. Which services
-# there are is only known when the container starts: services-aliases writes Apache's
-# aliases then.
-COPY --from=services-vendor /app/ /app/
-ENV SERVICES_DIR=/app/services
-RUN printf '%s\n' \
-        '#!/bin/sh' \
-        '# Serves the public/ folder of each service of $SERVICES_DIR at /<folder name>' \
-        'for public in "$SERVICES_DIR"/*/public; do' \
-        '    [ -d "$public" ] || continue' \
-        '    name=$(basename "$(dirname "$public")")' \
-        '    printf "%s\\n" "Alias /$name $public" "<Directory $public>" "    Require all granted" "</Directory>"' \
-        'done > /etc/apache2/conf-enabled/services-aliases.conf' \
-        > /usr/local/bin/services-aliases \
-    && chmod +x /usr/local/bin/services-aliases
+# Your own services run in their own Docker stacks (or on the host): at startup,
+# local-services.php reads them from config/local-services.xml (mounted by Compose),
+# makes Apache proxy /<code>/ to each one, with rewrite rules it writes to
+# local-services.conf, included in the virtual host (whose rewrite rules the main
+# server's don't reach), and lists them in MiniPaviAcc's directory: paviacc.conf,
+# written from the upstream one, kept aside
+ENV LOCAL_SERVICES_FILE=/etc/minipavi/config/local-services.xml \
+    LOCAL_SERVICES_CONF=/etc/apache2/local-services.conf \
+    PAVIACC_CONF=/var/www/html/MiniPaviAcc/paviacc.conf \
+    PAVIACC_CONF_ORIGINAL=/etc/minipavi/paviacc.conf
+COPY services/local-services.sh /usr/local/bin/local-services
+COPY services/local-services.php /usr/local/lib/minipavi/local-services.php
+COPY --from=src /src/services/MiniPaviAcc/paviacc.conf /etc/minipavi/paviacc.conf
+RUN a2enmod proxy proxy_http headers \
+    && sed -i 's|</VirtualHost>|\tIncludeOptional /etc/apache2/local-services.conf\n</VirtualHost>|' \
+        /etc/apache2/sites-available/000-default.conf \
+    && grep -qF local-services.conf /etc/apache2/sites-available/000-default.conf
 # MiniPaviAcc and EXTcall: the upstream folders, unmodified (each with its own
 # MiniPaviCli.php; MiniPaviAcc's directory is its paviacc.conf, and the gateway
 # accepts the connect key of EXTcall's extcall.conf). Browser requests to them are
@@ -115,11 +103,11 @@ RUN a2enmod rewrite \
         'Alias /browser-redirect.php /var/www/redirect/browser-redirect.php' \
         '<Directory /var/www/redirect>' '    Require all granted' '</Directory>' \
         > /etc/apache2/conf-enabled/browser-redirect.conf
-# At startup, only your own services' aliases are written: MiniPaviAcc and
-# EXTcall stay as shipped
-ENTRYPOINT ["docker-php-entrypoint"]
+# At startup, the proxies to your own services are written, and MiniPaviAcc's
+# directory lists them: MiniPaviAcc and EXTcall stay as shipped otherwise
+ENTRYPOINT ["local-services"]
 # Setting ENTRYPOINT clears the inherited CMD
-CMD ["sh", "-c", "services-aliases && exec apache2-foreground"]
+CMD ["apache2-foreground"]
 
 # --- Asterisk build: spandsp + Asterisk + MiniPavi V23 softmodem module -------
 FROM debian:bookworm-slim AS asterisk-build

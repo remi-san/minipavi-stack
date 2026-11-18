@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Your own services, each running in its own Docker stack (or on the host). Copy this file
+to local-services.xml (git-ignored) and restart the services container:
+
+    docker compose up -d --force-recreate services
+
+For each service:
+- code: what the user types on MiniPaviAcc's home page (case-insensitive), and its path:
+  the gateway reaches it at http://services/<code>/, proxied to its url
+- description: shown under its code in MiniPaviAcc's directory (Guide), 80 characters at
+  most (2 lines)
+- url: where the stack reaches it: its container on the "minipavi" network (its name or
+  alias there), or a port on the host
+-->
+<services>
+	<service code="MYSERVICE">
+		<description>My service, running in its own Docker stack</description>
+		<url>http://my-service/</url>
+	</service>
+	<service code="OTHER">
+		<description>Another one, running on the host</description>
+		<url>http://host.docker.internal:8001/</url>
+	</service>
+</services>

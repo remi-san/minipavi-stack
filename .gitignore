@@ -1,7 +1,4 @@
 .env
-# Everything in services/ but browser-redirect.php: your own services,
-# linked there (e.g. a symlink to a clone of the service's repository) or created there
-/services/*
-!/services/browser-redirect.php
-dist/
 .claude/worktrees
+# Your own services (see config/local-services.example.xml)
+/config/local-services.xml
