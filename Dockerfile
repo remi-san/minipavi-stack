@@ -63,10 +63,9 @@ COPY --from=src /src/emulminitel/ /var/www/html/
 FROM web AS webmedia
 COPY --from=src /src/webmedia/ /var/www/html/
 
-# --- Services built on the framework: their Composer packages --------------------
+# --- Your own services: their Composer packages ---------------------------------
 # Every folder of services/ with a composer.json (none is tracked here: those linked
-# or created there). The framework (remi-san/minipavi-service) comes from Packagist,
-# as their composer.lock pins it
+# or created there), as their composer.lock pins them
 FROM composer:2.8 AS services-vendor
 COPY services/ /app/services/
 RUN for dir in /app/services/*/; do \
@@ -74,10 +73,10 @@ RUN for dir in /app/services/*/; do \
         composer install -d "$dir" --no-dev --no-interaction --no-progress --optimize-autoloader || exit 1; \
     done
 
-# --- MiniPaviAcc (home service), EXTcall (bridge to third-party servers) and the
-# services built on the framework
+# --- MiniPaviAcc (home service), EXTcall (bridge to third-party servers) and your
+# own services
 FROM web AS services
-# Services built on the framework (those linked or created in services/): services/,
+# Your own services (those linked or created in services/): services/,
 # outside the site, with just each service's public/ folder served at /<folder name>
 # (e.g. /MyService). The image has its own copy, under /app; Compose
 # mounts the folder instead (SERVICES_DIR), within the stack's parent folder so that
@@ -93,7 +92,7 @@ RUN printf '%s\n' \
         '    [ -d "$public" ] || continue' \
         '    name=$(basename "$(dirname "$public")")' \
         '    printf "%s\\n" "Alias /$name $public" "<Directory $public>" "    Require all granted" "</Directory>"' \
-        'done > /etc/apache2/conf-enabled/framework-services.conf' \
+        'done > /etc/apache2/conf-enabled/services-aliases.conf' \
         > /usr/local/bin/services-aliases \
     && chmod +x /usr/local/bin/services-aliases
 # MiniPaviAcc and EXTcall: the upstream folders, unmodified (each with its own
@@ -116,7 +115,7 @@ RUN a2enmod rewrite \
         'Alias /browser-redirect.php /var/www/redirect/browser-redirect.php' \
         '<Directory /var/www/redirect>' '    Require all granted' '</Directory>' \
         > /etc/apache2/conf-enabled/browser-redirect.conf
-# At startup, only the framework services' aliases are written: MiniPaviAcc and
+# At startup, only your own services' aliases are written: MiniPaviAcc and
 # EXTcall stay as shipped
 ENTRYPOINT ["docker-php-entrypoint"]
 # Setting ENTRYPOINT clears the inherited CMD
