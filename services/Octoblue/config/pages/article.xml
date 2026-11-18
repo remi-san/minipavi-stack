@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 Text screens of the Octoblue service (config/articles/*.xml), one page at a time. The page
-format is documented in framework/README.md. This template is displayed with:
+format is documented in vendor/remi-san/minipavi-service/README.md. This template is displayed with:
 
   {{title}}, {{subtitle}}   of the article
   {{lines}}                 lines of the page, one per row (16 at most), each with text,

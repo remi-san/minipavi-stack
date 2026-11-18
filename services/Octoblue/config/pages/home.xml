@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-Home menu of the Octoblue service. The page format is documented in framework/README.md.
+Home menu of the Octoblue service. The page format is documented in vendor/remi-san/minipavi-service/README.md.
 The choices typed in the <input> are mapped to screens in public/index.php.
 images/background.vdt draws the Octoblue octopus on rows 4 to 20: the rest of the page fits
 in rows 1 to 3 and 21 to 24.

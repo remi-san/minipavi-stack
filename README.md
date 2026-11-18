@@ -68,15 +68,15 @@ an XML error. Fix it and press *Sommaire*.
 </page>
 ```
 
-The comment at the top of the file lists every element and attribute; the full format is in [`framework/README.md`](framework/README.md#page-xml-format). With `<page type="template">`,
+The comment at the top of the file lists every element and attribute; the full format is in [the framework's README](https://github.com/remi-san/minipavi-service#page-xml-format). With `<page type="template">`,
 `index.xml` can also have `{{placeholders}}`, `<foreach>` loops and `<if>` conditions: the welcome page receives
 `{{services}}` and `{{serviceCount}}`, so it can list the services itself. A `.vdt` background
 can be drawn with any Videotex editor and dropped into the config folder.
 
 ### What's in `services/MiniPaviAcc/`
 
-MiniPaviAcc is built on the framework in [`framework/`](framework/README.md) (namespace
-`MiniPaviService`), and only holds what is specific to it (namespace `MiniPaviAcc`). Only
+MiniPaviAcc is built on the MiniPavi service framework, [remi-san/minipavi-service](https://github.com/remi-san/minipavi-service)
+(namespace `MiniPaviService`), and only holds what is specific to it (namespace `MiniPaviAcc`). Only
 `public/` is reachable over HTTP, at `/MiniPaviAcc`; everything else sits beside it.
 
 | Path | Origin |
@@ -87,14 +87,13 @@ MiniPaviAcc is built on the framework in [`framework/`](framework/README.md) (na
 | `config/pages/index.xml` | this repo: welcome page (`type="static"`) |
 | `config/pages/directory.xml` | this repo: directory page shown by the *Guide* key (`type="template"`), filled in with 4 services per page, `{{serviceCount}}`, `{{page}}` and `{{pageCount}}` |
 | `config/services.xml` | this repo: services listed by the *Guide* key (directory) |
-| `composer.json`, `composer.lock` | this repo: the framework, as a `path` repository (`../../framework`) |
-| `vendor/` | installed by Composer, not committed; `vendor/remi-san/minipavi-service` links to `framework/` |
+| `composer.json`, `composer.lock` | this repo: the framework, from Packagist (`dev-main`), pinned by the lock file |
+| `vendor/` | installed by Composer, not committed; the framework in `vendor/remi-san/minipavi-service` |
 
 `docker compose up` first runs a one-shot `composer` service that runs `composer install` in
-this folder, so `vendor/` appears locally and is what the container uses. The framework is
-linked rather than copied, so changes to it apply without reinstalling. For the link to resolve
-in the containers too, they keep the repository's layout under `/app` (`/app/framework`,
-`/app/services/MiniPaviAcc`).
+this folder, so `vendor/` appears locally and is what the container uses. A new version of the
+framework comes with `composer update remi-san/minipavi-service` (see CLAUDE.md for working on
+both at once, through a local clone).
 
 The build checks the checksum of the upstream `index.php`, so bumping `MINIPAVI_VERSION`
 fails loudly until the controllers are re-synced.
@@ -153,15 +152,14 @@ folder at `/<folder name>`.
 
 ## Developing your own service
 
-[`framework/`](framework/README.md) has the building blocks MiniPaviAcc is made of: XML pages
+[The framework](https://github.com/remi-san/minipavi-service) has the building blocks MiniPaviAcc is made of: XML pages
 and templates, controllers, routing.
 
 ### From the skeleton
 
 [`skeleton/`](skeleton/) is a service to start from: a home page asking for the user's name and
 greeting them, with its controller, messages, container and functional test. Create yours
-in `services/` (where its path to the framework, `../../framework`, resolves), from the root of
-the repository:
+in `services/`, from the root of the repository:
 
 ```sh
 composer create-project remi-san/minipavi-skeleton services/MyService \
@@ -234,8 +232,8 @@ service only does that when `EMULATOR_URL` is not set, as on such a server).
    deploy/build.sh Octoblue          # dist/Octoblue.tar.gz
    ```
 
-   It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework
-   copied into `vendor/`: the server needs neither Composer nor this repository.
+   It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
+   `vendor/`: the server needs neither Composer nor this repository.
 
 2. **Server requirements:** PHP-FPM 8.4 or later with the `mbstring` and `xml` extensions
    (e.g. `apt install php8.4-fpm php8.4-mbstring php8.4-xml`): the services' controllers are
@@ -308,10 +306,10 @@ URLs). PHP errors go to PHP-FPM's log; nginx logs to
 
 The framework's command line, `bin/minipavi` (`vendor/bin/minipavi` in a service), works on
 pages and Videotex files (`minipavi list` lists its commands). It needs PHP 8.2 and the
-framework's Composer packages (`composer install` in `framework/`, or in a service).
+framework's Composer packages (`composer install` in a service, or in a clone of the framework).
 
 `minipavi lint` checks every page of a service, and `minipavi preview` prints the screen a
-page draws (see [`framework/README.md`](framework/README.md#command-line)). In a service:
+page draws (see [the framework's README](https://github.com/remi-san/minipavi-service#command-line)). In a service:
 
 ```sh
 cd services/Octoblue && composer install
@@ -324,13 +322,13 @@ x columns and y rows (negative: left, up; put `--` before the arguments, or a ne
 number is read as an option):
 
 ```sh
-cd framework && composer install
-bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
-bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
+cd services/Octoblue && composer install
+vendor/bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
+vendor/bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```
 
 It uses the framework's `MiniPaviService\Vdt` classes, which also draw the `<image>` elements
-of pages (see [`framework/README.md`](framework/README.md#videotex-content)): the page is
+of pages (see [the framework's README](https://github.com/remi-san/minipavi-service#videotex-content)): the page is
 played on a simulated screen rather than having its positions patched, as text also flows
 from cell to cell. Characters pushed off the screen are dropped instead of wrapping onto the
 next row, and the cursor is positioned again, with the current attributes, where needed.
