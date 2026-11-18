@@ -19,10 +19,6 @@ use Octoblue\OctoblueMessage;
  */
 final class MenuController extends AbstractController {
 
-    public function parametersType(): string {
-        return NoParameters::class;
-    }
-
     /**
      * @param array<string, string> $choices route to open for each choice the user can type
      * @param ?string $parent route of the Sommaire key, null for the home menu
