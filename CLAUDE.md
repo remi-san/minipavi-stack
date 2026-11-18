@@ -2,42 +2,26 @@
 
 ## What this project is
 
-A local MiniPavi stack, and the Minitel services built on the MiniPavi service framework.
-**The framework itself** (`remi-san/minipavi-service`, namespace `MiniPaviService`: XML pages and
-templates, controllers, routing, the user context, Videotex handling) **lives in its own
-repository**, [remi-san/minipavi-service](https://github.com/remi-san/minipavi-service), with
-its own CLAUDE.md. Its README (`vendor/remi-san/minipavi-service/README.md` in a service)
-documents its API and the page XML format.
+A local [MiniPavi](https://github.com/ludosevilla/minipavi) stack, in Docker: the gateway, the
+browser emulator, WebMedia, MiniPavi's own services (MiniPaviAcc, the home page, and EXTcall,
+unmodified from the upstream release) and, optionally, Asterisk with the V23 softmodem.
 
 | Path | Role |
 |---|---|
-| `services/MiniPaviAcc/` | The home service, built on the framework. It requires it from Packagist (`dev-main`), at the commit its `composer.lock` pins. |
-| `services/` (the rest) | Git-ignored: services linked there (symlinks to clones beside this repository, e.g. `services/MyService` → `../../my-service`, [remi-san/my-service](https://github.com/remi-san/my-service)) or created there, served by the stack too |
-| `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/`, `deploy/` | Local MiniPavi stack (gateway, emulator, services) and deployment |
+| `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/` | The stack: one Dockerfile, one target per image, from one download of the upstream release (`MINIPAVI_VERSION`); `gateway/patches/` fixes upstream bugs at build time |
+| `services/browser-redirect.php` | Opens browser requests to MiniPaviAcc and EXTcall in the local emulator |
+| `services/` (the rest) | Git-ignored: services built on the framework, linked there (symlinks to clones beside this repository, e.g. `services/MyService` → `../../my-service`) or created there, served by the stack at `http://services/<folder>/` |
+| `deploy/build.sh` | Builds a release of a service of `services/` |
 
-The services, and the skeleton
-([remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton),
-the service to start from, in its own repository too), are the framework's only users.
-
-## Working with the framework
-
-- **A new framework version** reaches the services when their lock files are updated:
-  `composer update remi-san/minipavi-service` in each `services/<name>/` (or
-  `docker compose run --rm composer update remi-san/minipavi-service`). Do it in a PR, with the
-  changes the new version needs in the services, and run their checks. The skeleton, in its
-  own repository, follows the framework's `main`: its CI checks it every week.
-- **A framework change and the services together**: change the framework in its repository
-  (its own branch and PR), and try it in a service through a `path` repository pointing to a
-  local clone, added to the service's `composer.json` (see "Installing" in the framework's
-  README). Don't commit that `path` repository: once the framework's PR is merged, update the
-  lock files as above.
-- A bug or a feature of the framework is an issue on its repository. Its open issues were
-  moved there when it got one; the closed ones stay here, prefixed with `framework:`.
+The MiniPavi service framework and the skeleton to start a service from each have their own
+repository (with its own CLAUDE.md):
+[remi-san/minipavi-service](https://github.com/remi-san/minipavi-service),
+[remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton). So do
+the services linked into `services/`. Their work happens there; this repository only runs them.
 
 ## Workflow for fixing an issue
 
-Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the framework, on
-`remi-san/minipavi-service`). For each issue:
+Work is tracked in GitHub issues on `remi-san/minipavi-stack`. For each issue:
 
 1. **Read the issue** (`gh issue view <n>`) and the code it points to. If the proposal no longer
    matches the code, or the issue is ambiguous, say so before starting.
@@ -51,7 +35,7 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
    merged into a dead branch).
 3. **Make small commits** that follow the Karma convention (below). Each commit does one
    thing and leaves the code working. A refactoring, a behaviour change, and the docs update are
-   separate commits. Stage the paths you changed (`git add services ...`), not
+   separate commits. Stage the paths you changed (`git add Dockerfile ...`), not
    `git add -A`: `.claude/` is untracked, and may hold other sessions' worktrees.
 4. **Verify** before pushing (see [Checking a change](#checking-a-change)).
 5. **Push and open a PR** against `main`:
@@ -81,9 +65,9 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
   - `perf`: performance
   - `test`: tests
   - `chore`: build, tooling, dependencies
-- **scope**: the part touched, e.g. `minipaviacc`, `docker`, `deploy`.
+- **scope**: the part touched, e.g. `gateway`, `docker`, `asterisk`, `deploy`.
 - **subject**: imperative, present tense, lowercase, no final period, about 70 characters at
-  most. For example, `fix(minipaviacc): page the directory by 4 services`.
+  most. For example, `fix(gateway): keep the frames sent with the handshake`.
 - **body** (optional): why the change was made and how it differs from before, wrapped at 72
   columns.
 - **footer**: `Refs #<n>` on intermediate commits, and `Closes #<n>` on the commit that
@@ -91,21 +75,20 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack` (and, for the fram
 
 ## Checking a change
 
-- **Syntax**: `php -l` on every changed file
-  (`git diff --name-only main -- '*.php' | xargs -n1 php -l`).
-- **Services**: from each `services/<name>/`, `composer install` once, then `composer test`
-  (functional tests with the framework's `ServiceTester`, `tests/`) and `composer lint` (its
-  pages). The `Services` workflow runs them on PHP 8.4 and 8.5 when a service changes, its
-  `composer.lock` included. Add a test for a change to what a service shows or how it reacts.
-- **In the stack**: for anything that changes what a service shows or how it reacts, run
-  `docker compose up -d --build services`. Then open <http://localhost:8081/> (MiniPaviAcc;
-  code `myservice` for MyService, when linked into `services/`) and go through the affected
-  screens. Check `docker compose logs services` for errors.
+- **Build and run**: `docker compose up -d --build`, then `docker compose ps` (every service
+  running) and `docker compose logs <service>` for errors. A `MINIPAVI_VERSION` bump must
+  still apply `gateway/patches/` and pass the Dockerfile's checks on the upstream files.
+- **In the emulator**: for anything a user sees, open <http://localhost:8081/> and go through
+  the affected screens: MiniPaviAcc's home page and directory (*Guide*), EXTcall
+  (<http://localhost:8083/EXTcall/?cid=retrocampus>), and a linked service (type its URL,
+  e.g. `http://services/MyService/`, on the home page).
+- **Shell scripts**: `sh -n` on every changed one.
 
 Say in the PR which of these checks were run, and which weren't.
 
-## Code conventions
+## Conventions
 
-- The services need PHP 8.4 (lazy objects). Prefer `final` and `readonly` classes, enums over
-  string constants, and typed parameters and returns.
-- Document classes and methods with PHPDoc (`/** ... */`, typed `@param` / `@return`).
+- Upstream files stay unmodified: a fix to an upstream bug is a patch in `gateway/patches/`,
+  explained at its top; configuration comes from environment variables, written by the
+  entrypoints at startup.
+- Comment what each Dockerfile step and Compose setting is for.
