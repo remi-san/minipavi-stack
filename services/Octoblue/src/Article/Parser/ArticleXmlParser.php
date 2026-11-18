@@ -99,11 +99,11 @@ final class ArticleXmlParser {
     private function image(string $file, string $at): ArticleImage {
         if ($file === '' || str_starts_with($file, '/') || in_array('..', explode('/', str_replace('\\', '/', $file)), true))
             throw new ArticleXmlException("$at: <image>: \"$file\": a file of {$this->imageDir} or its subfolders");
-        try {
-            $screen = Vdt::fromFile($this->imageDir.'/'.$file)->screen();
-        } catch (\InvalidArgumentException $e) {
-            throw new ArticleXmlException("$at: <image>: ".$e->getMessage(), 0, $e);
-        }
+        $path = $this->imageDir.'/'.$file;
+        $vdt = is_file($path) ? file_get_contents($path) : false;
+        if ($vdt === false)
+            throw new ArticleXmlException("$at: <image>: Videotex file not found: $path");
+        $screen = Vdt::fromString($vdt)->screen();
         $width = $height = 0;
         for ($row = 1; $row <= Screen::ROWS; $row++)
             for ($col = 1; $col <= Screen::COLS; $col++)
