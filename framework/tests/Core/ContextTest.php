@@ -7,9 +7,11 @@ namespace MiniPaviService\Tests\Core;
 use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Parameters\Values;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Core\Context;
+use MiniPaviService\Core\KeptRoute;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Minitel\FunctionKey;
@@ -20,6 +22,7 @@ use MiniPaviService\Tests\Support\RecordingFlow;
 use MiniPaviService\Tests\Support\SearchController;
 use MiniPaviService\Tests\Support\SearchState;
 use MiniPaviService\Vdt\Vdt;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ContextTest extends TestCase
@@ -89,30 +92,66 @@ final class ContextTest extends TestCase
 
     public function testKeepsStateAndParametersPerRoute(): void
     {
-        $context = new Context($this->router, 'home');
+        $context = new Context($this->router, 'home', [
+            'search' => $this->router->route('search')->restore('read-query', new Values(['page' => 5])),
+        ]);
         $context->keep(ControllerState::ReadInput, new PageParameters(2));
-        $context->changeRoute('search');
 
-        self::assertSame(SearchState::Init, $context->state());
-
-        $context->changeRoute('home');
-        self::assertSame(ControllerState::ReadInput, $context->state());
-        self::assertEquals(new PageParameters(2), $context->parameters());
+        self::assertEquals(
+            [
+                'search' => new KeptRoute(SearchState::ReadQuery, new PageParameters(5)),
+                'home' => new KeptRoute(ControllerState::ReadInput, new PageParameters(2)),
+            ],
+            $context->kept(),
+        );
     }
 
-    public function testEnteringARouteStartsItsControllerAgain(): void
+    public function testLeavingForARouteStartsBothControllersAgain(): void
     {
-        $context = new Context($this->router, 'home');
-        $context->changeRoute('search');
-        $context->keep(SearchState::ReadQuery, new PageParameters(5));
-        $context->changeRoute('home');
+        $context = new Context($this->router, 'home', [
+            'search' => $this->router->route('search')->restore('read-query', new Values(['page' => 5])),
+        ]);
+        $context->keep(ControllerState::ReadInput, new PageParameters(3));
 
-        $context->enter('search', new PageParameters(2));
+        $context->leaveFor('search', new PageParameters(2));
 
         self::assertSame('search', $context->route());
         // Whatever it kept before
         self::assertSame(SearchState::Init, $context->state());
         self::assertEquals(new PageParameters(2), $context->parameters());
+        // The controller left keeps nothing
+        self::assertArrayNotHasKey('home', $context->kept());
+    }
+
+    /**
+     * @return iterable<string, array{string, ?\MiniPaviService\Controller\Parameters\Parameters}>
+     */
+    public static function leavingsThatFail(): iterable
+    {
+        yield 'an unknown route' => ['nope', null];
+        // search takes PageParameters
+        yield 'parameters of another class' => ['search', new FromParameters('x')];
+    }
+
+    #[DataProvider('leavingsThatFail')]
+    public function testLeavingForARouteThatFailsChangesNothing(
+        string $route,
+        ?\MiniPaviService\Controller\Parameters\Parameters $parameters,
+    ): void {
+        $context = new Context($this->router, 'home');
+        $context->keep(ControllerState::ReadInput, new PageParameters(3));
+
+        $refused = false;
+        try {
+            $context->leaveFor($route, $parameters);
+        } catch (\LogicException) {
+            $refused = true;
+        }
+
+        self::assertTrue($refused);
+        self::assertSame('home', $context->route());
+        self::assertSame(ControllerState::ReadInput, $context->state());
+        self::assertEquals(new PageParameters(3), $context->parameters());
     }
 
     public function testKeepingNothingResetsTheCurrentRoute(): void

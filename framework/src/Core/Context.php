@@ -28,13 +28,18 @@ final class Context
     ) {}
 
     /**
-     * What each route keeps, by route: those whose controller ran or was restored
+     * What each route keeps (those whose controller ran or was restored), by route: its state
+     * and parameters, typed by its controller, as snapshots the caller can't change the context
+     * with
      *
-     * @return array<string, RouteContext<State, Parameters>>
+     * @return array<string, KeptRoute<State, Parameters>>
      */
     public function kept(): array
     {
-        return $this->routes;
+        return array_map(
+            static fn(RouteContext $route) => new KeptRoute($route->state(), $route->parameters()),
+            $this->routes,
+        );
     }
 
     public function route(): string
@@ -43,35 +48,24 @@ final class Context
     }
 
     /**
-     * Starts again at route, as a new connection: without what the routes kept
-     */
-    public function restart(string $route): void
-    {
-        $this->route = $route;
-        $this->routes = [];
-    }
-
-    /**
-     * Goes to route, whose controller starts again: its initial state, and parameters (null:
-     * their defaults), whatever it kept before (e.g. Response::goTo())
+     * Leaves the current route for another (Response::goTo()): the controller left starts
+     * again next time (it keeps nothing), and the one of route starts again now, at its initial
+     * state, with parameters (null: their defaults), whatever either kept before
      *
-     * @param ?Parameters $parameters of the class its controller declares
+     * @param ?Parameters $parameters of the class route's controller declares
      *
-     * @throws \LogicException for parameters of another class than the controller's
+     * @throws \LogicException for an unknown route, or parameters of another class than its
+     *                         controller's: the context then stays as it was
      */
-    public function enter(string $route, ?Parameters $parameters = null): void
+    public function leaveFor(string $route, ?Parameters $parameters = null): void
     {
-        $this->changeRoute($route);
-        $this->keep(null, $parameters);
-    }
-
-    /**
-     * Goes to route, as it is: with what it kept (or its controller's initial state and the
-     * defaults of its parameters)
-     */
-    public function changeRoute(string $route): void
-    {
+        // The target first: if it can't be entered, nothing changes
+        $target = $this->router->route($route)->start();
+        $target->keep(state: null, parameters: $parameters);
+        // The route left keeps nothing: its controller starts again, as with no entry
+        unset($this->routes[$this->route]);
         $this->route = $route;
+        $this->routes[$route] = $target;
     }
 
     /**
@@ -111,7 +105,7 @@ final class Context
      *
      * @param list<string> $content
      */
-    public function run(?Key $key = null, array $content = [], Terminal $terminal = new Terminal()): Response
+    public function run(?Key $key, array $content, Terminal $terminal): Response
     {
         return $this->current()->run($key, $content, $terminal);
     }
