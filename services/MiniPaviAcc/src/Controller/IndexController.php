@@ -12,7 +12,6 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\Videotex;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\VdtHelper;
 
 /**
  * @extends AbstractController<NoParameters>
@@ -35,7 +34,7 @@ final class IndexController extends AbstractController {
         $vdt = (new Vdt(Videotex::RESET_CHARSETS))->append($this->page->display($request->terminal()));
 
         if ($request->terminal()->isTelnetOrPhone()) {
-            $vdt = $vdt->append(VdtHelper::writeLine0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $request->terminal()->remoteAddr()])));
+            $vdt = $vdt->append(Vdt::line0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $request->terminal()->remoteAddr()])));
         }
 
         return $this->askInput($request, $vdt);
@@ -58,7 +57,7 @@ final class IndexController extends AbstractController {
         $contentUrl = $request->contentAsString();
 
         if (\strlen($contentUrl)<2) {
-            return $this->askInput($request, VdtHelper::writeLine0($this->page->message(AccMessage::CodeMissing)));
+            return $this->askInput($request, Vdt::line0($this->page->message(AccMessage::CodeMissing)));
         }
 
         $url=filter_var($contentUrl, FILTER_VALIDATE_URL);
@@ -67,13 +66,13 @@ final class IndexController extends AbstractController {
             $service = $this->directory->getService($contentUrl);
 
             if ($service === null) {
-                return $this->askInput($request, VdtHelper::writeLine0($this->page->message(AccMessage::UnknownService)));
+                return $this->askInput($request, Vdt::line0($this->page->message(AccMessage::UnknownService)));
             }
 
             $url = $service->url;
         }
 
-        return Response::connectTo($url, VdtHelper::writeLine0($this->page->message(AccMessage::Connecting)));
+        return Response::connectTo($url, Vdt::line0($this->page->message(AccMessage::Connecting)));
     }
 
     // Sends vdt, then reads a service code or URL, the field showing what was typed

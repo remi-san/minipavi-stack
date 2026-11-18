@@ -9,7 +9,6 @@ use MiniPaviService\Controller\Response;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
 use MiniPaviService\Vdt\Vdt;
-use MiniPaviService\Vdt\VdtHelper;
 use Octoblue\OctoblueMessage;
 
 /**
@@ -62,11 +61,11 @@ final class MenuController extends AbstractController {
             $choice = trim($request->contentAsString());
 
             if ($choice === '') {
-                return $this->askInput(VdtHelper::writeLine0($this->page->message(OctoblueMessage::ChoiceMissing)));
+                return $this->askInput(Vdt::line0($this->page->message(OctoblueMessage::ChoiceMissing)));
             }
 
             if (!isset($this->choices[$choice])) {
-                return $this->askInput(VdtHelper::writeLine0($this->page->message(OctoblueMessage::ChoiceUnknown)));
+                return $this->askInput(Vdt::line0($this->page->message(OctoblueMessage::ChoiceUnknown)));
             }
 
             return Response::goTo($this->choices[$choice]);
