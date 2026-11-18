@@ -2,7 +2,8 @@
 
 namespace Octoblue\Article\Parser;
 
-use MiniPaviService\Vdt\Screen\{Attributes, Cell, Screen};
+use MiniPaviService\Page\Display\Color;
+use MiniPaviService\Vdt\Screen\{Cell, Screen};
 use MiniPaviService\Vdt\Vdt;
 use Octoblue\Article\{Article, ArticleImage, Section};
 
@@ -119,8 +120,8 @@ final class ArticleXmlParser {
 
     private function blank(?Cell $cell): bool {
         return $cell === null || ($cell->bytes === ' '
-            && $cell->attributes['bg'] === Attributes::BLACK_BACKGROUND
-            && $cell->attributes['inverse'] === Attributes::DEFAULTS['inverse']);
+            && $cell->attributes->background() === Color::Black
+            && !$cell->attributes->isInverse());
     }
 
     // Text with its spaces and line breaks collapsed, as in HTML
