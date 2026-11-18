@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c00316226b3b870c33a18b6a7656d5e0",
+    "content-hash": "072517bfaef0c644ffc7c253df94f7eb",
     "packages": [
         {
             "name": "laravel/serializable-closure",
@@ -767,10 +767,16 @@
         {
             "name": "remi-san/minipavi-service",
             "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/remi-san/minipavi-service.git",
+                "reference": "0043125d7f670a68e77219ba16e3d321a3bc6b3a"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../framework",
-                "reference": "204ed10c418e84c15a6e8ca232866ad405ca9012"
+                "type": "zip",
+                "url": "https://api.github.com/repos/remi-san/minipavi-service/zipball/0043125d7f670a68e77219ba16e3d321a3bc6b3a",
+                "reference": "0043125d7f670a68e77219ba16e3d321a3bc6b3a",
+                "shasum": ""
             },
             "require": {
                 "ext-mbstring": "*",
@@ -789,8 +795,10 @@
                 "phpunit/phpunit": "^11.5"
             },
             "suggest": {
+                "monolog/monolog": "A PSR-3 logger for the service, e.g. to PHP's error log (ErrorLogHandler)",
                 "phpunit/phpunit": "For Testing\\ServiceTester, functional tests of a service (^11.5)"
             },
+            "default-branch": true,
             "bin": [
                 "bin/minipavi"
             ],
@@ -824,9 +832,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "Framework for Minitel services on MiniPavi: XML pages and templates, controllers, routing",
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "source": "https://github.com/remi-san/minipavi-service/tree/main",
+                "issues": "https://github.com/remi-san/minipavi-service/issues"
+            },
+            "time": "2026-11-18T15:58:41+00:00"
         },
         {
             "name": "symfony/console",

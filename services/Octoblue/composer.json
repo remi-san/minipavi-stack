@@ -1,16 +1,16 @@
 {
     "name": "minipavi-stack/octoblue",
-    "description": "Minitel service of Octoblue Studio, game creators, built on the framework of this repository",
+    "description": "Minitel service of Octoblue Studio, game creators, built on the MiniPavi service framework (remi-san/minipavi-service)",
     "license": "GPL-3.0-or-later",
     "type": "project",
     "repositories": [
-        { "type": "path", "url": "../../framework" }
+        { "type": "vcs", "url": "https://github.com/remi-san/minipavi-service" }
     ],
     "require": {
         "php": ">=8.4",
         "monolog/monolog": "^3.13",
         "php-di/php-di": "^7.1",
-        "remi-san/minipavi-service": "*@dev"
+        "remi-san/minipavi-service": "dev-main"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.5"
