@@ -55,7 +55,7 @@ services:
     environment:
       WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
 
-  # MiniPavi's MiniPaviAcc and EXTcall, and the services built on the framework in
+  # MiniPavi's MiniPaviAcc and EXTcall, and your own services in
   # services/, called by the gateway at http://services/... Opened in a browser
   # (http://localhost:8083/MiniPaviAcc/), a service redirects to the local emulator,
   # which loads it through the gateway.
@@ -65,7 +65,7 @@ services:
     ports:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
-      # Services built on the framework (each one's public/ at /<folder name>, e.g.
+      # Your own services (each one's public/ at /<folder name>, e.g.
       # /MyService; src/, config/, vendor/ beside it), editable without rebuilding.
       # The stack's parent folder, read-only, so that the services linked into
       # services/ (symlinks to clones beside the stack, e.g. ../../my-service)
@@ -81,14 +81,13 @@ services:
     depends_on:
       composer: { condition: service_completed_successfully }
 
-  # Installs the Composer packages of every service built on the framework (each
+  # Installs the Composer packages of every service of your own (each
   # folder of services/ with a composer.json) into its vendor/, then exits. Runs on
   # every "up"; a no-op once each vendor/ matches its composer.lock.
   composer:
     image: composer:2.8
     working_dir: /app/services
     volumes:
-      # The framework (remi-san/minipavi-service) comes from Packagist
       - ./services:/app/services
     # Files owned by you rather than root on Linux hosts (no effect on Docker Desktop)
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
