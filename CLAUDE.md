@@ -28,8 +28,8 @@ The services, and the skeleton, are the framework's only users.
   local clone, listed before the `vcs` one in the service's `composer.json` (see "Installing" in
   the framework's README). Don't commit that `path` repository: once the framework's PR is
   merged, update the lock files as above.
-- A bug or a feature of the framework is an issue on its repository. Issues opened before it
-  had one are here, prefixed with `framework:`.
+- A bug or a feature of the framework is an issue on its repository. Its open issues were
+  moved there when it got one; the closed ones stay here, prefixed with `framework:`.
 
 ## Workflow for fixing an issue
 
