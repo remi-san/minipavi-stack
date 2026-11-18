@@ -4,7 +4,7 @@
 // services do not redirect them to the minipavi.fr emulator and gateway, which cannot
 // reach this machine. Redirects to the local emulator, which loads the requested page
 // through the local gateway, under the address the gateway reaches this container at.
-// The services built on the framework do the same themselves (EMULATOR_URL).
+// Your own services get EMULATOR_URL and GATEWAY_URL to do the same themselves.
 
 $serviceUrl = 'http://'.(getenv('SERVICES_INTERNAL_HOST') ?: 'services').$_SERVER['REQUEST_URI'];
 $gw = rtrim(getenv('GATEWAY_URL') ?: 'ws://localhost:8182/','/').'/?url='.urlencode($serviceUrl);
