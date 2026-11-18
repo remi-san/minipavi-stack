@@ -67,10 +67,18 @@ COPY --from=src /src/webmedia/ /var/www/html/
 # proxy to your own services
 FROM web AS services
 # Your own services run in their own Docker stacks (or on the host): at startup,
-# local-services.sh makes Apache proxy /<Name>/ to each one of LOCAL_SERVICES, with
-# rewrite rules it writes to local-services.conf, included in the virtual host
-# (whose rewrite rules the main server's don't reach)
+# local-services.php reads them from config/local-services.xml (mounted by Compose),
+# makes Apache proxy /<code>/ to each one, with rewrite rules it writes to
+# local-services.conf, included in the virtual host (whose rewrite rules the main
+# server's don't reach), and lists them in MiniPaviAcc's directory: paviacc.conf,
+# written from the upstream one, kept aside
+ENV LOCAL_SERVICES_FILE=/etc/minipavi/config/local-services.xml \
+    LOCAL_SERVICES_CONF=/etc/apache2/local-services.conf \
+    PAVIACC_CONF=/var/www/html/MiniPaviAcc/paviacc.conf \
+    PAVIACC_CONF_ORIGINAL=/etc/minipavi/paviacc.conf
 COPY services/local-services.sh /usr/local/bin/local-services
+COPY services/local-services.php /usr/local/lib/minipavi/local-services.php
+COPY --from=src /src/services/MiniPaviAcc/paviacc.conf /etc/minipavi/paviacc.conf
 RUN a2enmod proxy proxy_http headers \
     && sed -i 's|</VirtualHost>|\tIncludeOptional /etc/apache2/local-services.conf\n</VirtualHost>|' \
         /etc/apache2/sites-available/000-default.conf \
@@ -95,8 +103,8 @@ RUN a2enmod rewrite \
         'Alias /browser-redirect.php /var/www/redirect/browser-redirect.php' \
         '<Directory /var/www/redirect>' '    Require all granted' '</Directory>' \
         > /etc/apache2/conf-enabled/browser-redirect.conf
-# At startup, only the proxies to your own services are written: MiniPaviAcc and
-# EXTcall stay as shipped
+# At startup, the proxies to your own services are written, and MiniPaviAcc's
+# directory lists them: MiniPaviAcc and EXTcall stay as shipped otherwise
 ENTRYPOINT ["local-services"]
 # Setting ENTRYPOINT clears the inherited CMD
 CMD ["apache2-foreground"]
