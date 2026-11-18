@@ -65,10 +65,8 @@ services:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
       # Services built on the framework (each one's public/ at /<folder name>, e.g.
-      # /MiniPaviAcc; src/, config/, vendor/ beside it) and the framework they link
-      # to, in the repository's layout, editable without rebuilding
+      # /MiniPaviAcc; src/, config/, vendor/ beside it), editable without rebuilding
       - ./services:/app/services:ro
-      - ./framework:/app/framework:ro
     environment:
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
@@ -84,9 +82,8 @@ services:
     image: composer:2.8
     working_dir: /app/services
     volumes:
-      # The framework is a path repository (../../framework), linked into vendor/
+      # The framework (remi-san/minipavi-service) comes from its GitHub repository
       - ./services:/app/services
-      - ./framework:/app/framework:ro
     # Files owned by you rather than root on Linux hosts (no effect on Docker Desktop)
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:

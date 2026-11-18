@@ -1,13 +1,13 @@
 name: Services
 
 # Functional tests of the services built on the framework (ServiceTester): they run on
-# changes to a service, and to the framework they use
+# changes to a service, the framework's version included (its composer.lock)
 on:
   push:
     branches: [main]
-    paths: ['services/**', 'framework/**', '.github/workflows/services.yml']
+    paths: ['services/**', '.github/workflows/services.yml']
   pull_request:
-    paths: ['services/**', 'framework/**', '.github/workflows/services.yml']
+    paths: ['services/**', '.github/workflows/services.yml']
 
 permissions:
   contents: read
@@ -34,7 +34,8 @@ jobs:
           extensions: mbstring, simplexml, dom
           coverage: none
 
-      # The framework is a path repository (../../framework), linked into vendor/
+      # The framework (remi-san/minipavi-service) from its GitHub repository, at the commit
+      # composer.lock pins
       - name: Install
         run: composer install --no-interaction --no-progress
 

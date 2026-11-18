@@ -71,10 +71,9 @@ COPY --from=src /src/webmedia/ /var/www/html/
 
 # --- Services built on the framework: their Composer packages --------------------
 # Every folder of services/ with a composer.json (MiniPaviAcc, MyService...). The
-# framework is a path repository (../../framework), linked into vendor/: both keep
-# the repository's layout under /app, here and in the services image
+# framework (remi-san/minipavi-service) comes from its GitHub repository, as their
+# composer.lock pins it
 FROM composer:2.8 AS services-vendor
-COPY framework/ /app/framework/
 COPY services/ /app/services/
 RUN for dir in /app/services/*/; do \
         [ -f "$dir/composer.json" ] || continue; \
@@ -83,12 +82,11 @@ RUN for dir in /app/services/*/; do \
 
 # --- MiniPaviAcc (home service) and EXTcall (bridge to third-party servers) ---
 FROM web AS services
-# Services built on the framework (MiniPaviAcc, MyService...): services/ and the
-# framework, outside the site, in the repository's layout under /app (vendor/
-# links to ../../framework), with just each service's public/ folder served at
-# /<folder name> (e.g. /MiniPaviAcc). Compose mounts both folders, with the
-# vendor/ installed by its "composer" service; the image gets its own copies so
-# that it also runs without the mounts.
+# Services built on the framework (MiniPaviAcc, MyService...): services/, outside
+# the site, under /app, with just each service's public/ folder served at
+# /<folder name> (e.g. /MiniPaviAcc). Compose mounts the folder, with the vendor/
+# installed by its "composer" service; the image gets its own copy so that it also
+# runs without the mount.
 COPY --from=services-vendor /app/ /app/
 RUN for public in /app/services/*/public; do \
         name=$(basename "$(dirname "$public")"); \

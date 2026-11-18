@@ -1,13 +1,14 @@
 name: Skeleton
 
 # Creates a service from the skeleton, as its users do (composer create-project), and runs
-# its checks: on changes to the skeleton, and to the framework it uses
+# its checks: on changes to the skeleton. It gets the framework's main
+# (remi-san/minipavi-service), so a run on main also catches a framework change breaking it
 on:
   push:
     branches: [main]
-    paths: ['skeleton/**', 'framework/**', '.github/workflows/skeleton.yml']
+    paths: ['skeleton/**', '.github/workflows/skeleton.yml']
   pull_request:
-    paths: ['skeleton/**', 'framework/**', '.github/workflows/skeleton.yml']
+    paths: ['skeleton/**', '.github/workflows/skeleton.yml']
 
 permissions:
   contents: read
@@ -30,7 +31,7 @@ jobs:
           extensions: mbstring, simplexml, dom
           coverage: none
 
-      # In services/, where its path repository (../../framework) resolves
+      # In services/, as a service of this repository
       - name: Create
         run: >
           composer create-project remi-san/minipavi-skeleton services/Created

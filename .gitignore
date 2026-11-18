@@ -1,7 +1,4 @@
 .env
 services/*/vendor/
 dist/
-framework/vendor/
-framework/composer.lock
-framework/.phpunit.cache/
 services/*/.phpunit.cache/
