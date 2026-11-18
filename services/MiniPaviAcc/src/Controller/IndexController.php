@@ -34,7 +34,7 @@ final class IndexController extends AbstractController {
     protected function onDisplay(Request $request): Response {
         $vdt = (new Vdt(Videotex::RESET_CHARSETS))->append($this->page->display($request->terminal()));
 
-        if ($request->terminal()->typeSocket() == 'other') {
+        if ($request->terminal()->isTelnetOrPhone()) {
             $vdt = $vdt->append(VdtHelper::writeLine0($this->page->message(AccMessage::ConnectedFrom, ['remoteAddr' => $request->terminal()->remoteAddr()])));
         }
 
