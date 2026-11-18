@@ -10,6 +10,7 @@ use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Keyboard;
 use MiniPaviService\Minitel\LocalEcho;
 use MiniPaviService\Minitel\Scroll;
+use MiniPaviService\Vdt\Screen\Attributes;
 use MiniPaviService\Vdt\Videotex;
 use PHPUnit\Framework\TestCase;
 
@@ -51,6 +52,67 @@ final class CodesTest extends TestCase
             Videotex::SIZE_DOUBLE,
             Videotex::RESET_CHARSETS,
         ]);
+    }
+
+    public function testControlCodes(): void
+    {
+        self::assertSame([
+            VDT_LEFT,
+            VDT_RIGHT,
+            VDT_DOWN,
+            VDT_UP,
+            VDT_CR,
+            VDT_CLR,
+            VDT_POS,
+            VDT_REP,
+            VDT_G0,
+            VDT_G1,
+            VDT_BLINK,
+            VDT_FIXED,
+            VDT_G2,
+        ], [
+            Videotex::CURSOR_LEFT,
+            Videotex::CURSOR_RIGHT,
+            Videotex::CURSOR_DOWN,
+            Videotex::CURSOR_UP,
+            Videotex::CARRIAGE_RETURN,
+            Videotex::CLEAR_SCREEN,
+            Videotex::POSITION,
+            Videotex::REPEAT,
+            Videotex::TEXT_SET,
+            Videotex::MOSAIC_SET,
+            Videotex::BLINK_ON,
+            Videotex::BLINK_OFF,
+            Videotex::G2,
+        ]);
+    }
+
+    /**
+     * The Minitel starts with every attribute off, and the codes turning them off are
+     * attributes (Videotex's codes are made of Attributes' bytes)
+     */
+    public function testAttributesStartOffAndTheirOffCodesAreAttributes(): void
+    {
+        $defaults = Attributes::defaults();
+
+        self::assertFalse($defaults->isDoubleHeight() || $defaults->isDoubleWidth());
+        self::assertFalse($defaults->isBlinking());
+        self::assertFalse($defaults->isMasked());
+        self::assertFalse($defaults->isUnderlined());
+        self::assertFalse($defaults->isInverse());
+        foreach ([
+            Videotex::SIZE_NORMAL,
+            Videotex::BLINK_OFF,
+            Videotex::MASK_OFF,
+            Videotex::UNDERLINE_OFF,
+            Videotex::INVERSE_OFF,
+        ] as $off) {
+            self::assertSame(Videotex::ESC, $off[0]);
+            self::assertTrue(Attributes::isAttribute($off[1]), bin2hex($off));
+        }
+        // Each turns its "on" code off again
+        self::assertEquals($defaults, $defaults->with(Attributes::INVERSE)->with(Attributes::NO_INVERSE));
+        self::assertEquals($defaults, $defaults->with(Attributes::DOUBLE)->with(Attributes::SIZE_NORMAL));
     }
 
     public function testProtocolSequences(): void

@@ -14,20 +14,31 @@ use MiniPaviService\Vdt\Videotex;
  */
 final readonly class Attributes
 {
-    // SI and SO: the charsets
-    private const TEXT = "\x0F";
-    private const MOSAIC = "\x0E";
+    // The byte after ESC of each attribute, which Videotex's codes are made of
+    public const SIZE_NORMAL = "\x4C";
+    public const DOUBLE_HEIGHT = "\x4D";
+    public const DOUBLE_WIDTH = "\x4E";
+    public const DOUBLE = "\x4F";
+    public const BLINK = "\x48";
+    public const FIXED = "\x49";
+    public const MASK = "\x58";
+    public const UNMASK = "\x5F";
+    public const UNDERLINE = "\x5A";
+    public const NO_UNDERLINE = "\x59";
+    public const INVERSE = "\x5D";
+    public const NO_INVERSE = "\x5C";
 
-    // The byte after ESC of each group, as the Minitel starts (the charset: SI)
+    // The byte after ESC of each group, as the Minitel starts (the charset: SI): white text
+    // (0x40 + 7) on black (0x50 + 0)
     private const DEFAULTS = [
-        'charset' => self::TEXT,
+        'charset' => Videotex::TEXT_SET,
         'fg' => "\x47",
         'bg' => "\x50",
-        'size' => "\x4C",
-        'blink' => "\x49",
-        'mask' => "\x5F",
-        'underline' => "\x59",
-        'inverse' => "\x5C",
+        'size' => self::SIZE_NORMAL,
+        'blink' => self::FIXED,
+        'mask' => self::UNMASK,
+        'underline' => self::NO_UNDERLINE,
+        'inverse' => self::NO_INVERSE,
     ];
 
     /**
@@ -68,12 +79,13 @@ final readonly class Attributes
      */
     public function withCharset(string $byte): self
     {
-        return new self(['charset' => $byte === self::MOSAIC ? self::MOSAIC : self::TEXT] + $this->values);
+        return new self(['charset' => $byte === Videotex::MOSAIC_SET ? Videotex::MOSAIC_SET : Videotex::TEXT_SET]
+        + $this->values);
     }
 
     public function isMosaic(): bool
     {
-        return $this->values['charset'] === self::MOSAIC;
+        return $this->values['charset'] === Videotex::MOSAIC_SET;
     }
 
     public function foreground(): Color
@@ -88,32 +100,32 @@ final readonly class Attributes
 
     public function isDoubleHeight(): bool
     {
-        return \in_array($this->values['size'], ["\x4D", "\x4F"], strict: true);
+        return \in_array($this->values['size'], [self::DOUBLE_HEIGHT, self::DOUBLE], strict: true);
     }
 
     public function isDoubleWidth(): bool
     {
-        return \in_array($this->values['size'], ["\x4E", "\x4F"], strict: true);
+        return \in_array($this->values['size'], [self::DOUBLE_WIDTH, self::DOUBLE], strict: true);
     }
 
     public function isBlinking(): bool
     {
-        return $this->values['blink'] === "\x48";
+        return $this->values['blink'] === self::BLINK;
     }
 
     public function isMasked(): bool
     {
-        return $this->values['mask'] === "\x58";
+        return $this->values['mask'] === self::MASK;
     }
 
     public function isUnderlined(): bool
     {
-        return $this->values['underline'] === "\x5A";
+        return $this->values['underline'] === self::UNDERLINE;
     }
 
     public function isInverse(): bool
     {
-        return $this->values['inverse'] === "\x5D";
+        return $this->values['inverse'] === self::INVERSE;
     }
 
     /**
@@ -130,7 +142,7 @@ final readonly class Attributes
      */
     public static function isTallSize(string $byte): bool
     {
-        return \in_array($byte, [Videotex::SIZE_DOUBLE_HEIGHT[1], Videotex::SIZE_DOUBLE[1]], strict: true);
+        return \in_array($byte, [self::DOUBLE_HEIGHT, self::DOUBLE], strict: true);
     }
 
     /**
@@ -145,7 +157,7 @@ final readonly class Attributes
         }
 
         return new self([
-            'size' => $this->isDoubleWidth() ? Videotex::SIZE_DOUBLE_WIDTH[1] : self::DEFAULTS['size'],
+            'size' => $this->isDoubleWidth() ? self::DOUBLE_WIDTH : self::SIZE_NORMAL,
         ] + $this->values);
     }
 
@@ -168,7 +180,7 @@ final readonly class Attributes
             if ($group === 'charset' || $this->values[$group] === $current->values[$group]) {
                 continue;
             }
-            $codes .= "\x1B" . $this->values[$group];
+            $codes .= Videotex::ESC . $this->values[$group];
         }
 
         return $codes;
@@ -180,15 +192,20 @@ final readonly class Attributes
     private static function group(string $byte): ?string
     {
         $code = \ord($byte);
+        // The colours: 0x40 + n for the text, 0x50 + n for the background (Color)
+        if ($code >= 0x40 && $code <= 0x47) {
+            return 'fg';
+        }
+        if ($code >= 0x50 && $code <= 0x57) {
+            return 'bg';
+        }
 
-        return match (true) {
-            $code >= 0x40 && $code <= 0x47 => 'fg',
-            $code >= 0x50 && $code <= 0x57 => 'bg',
-            $code >= 0x4C && $code <= 0x4F => 'size',
-            $code === 0x48 || $code === 0x49 => 'blink',
-            $code === 0x58 || $code === 0x5F => 'mask',
-            $code === 0x59 || $code === 0x5A => 'underline',
-            $code === 0x5C || $code === 0x5D => 'inverse',
+        return match ($byte) {
+            self::SIZE_NORMAL, self::DOUBLE_HEIGHT, self::DOUBLE_WIDTH, self::DOUBLE => 'size',
+            self::BLINK, self::FIXED => 'blink',
+            self::MASK, self::UNMASK => 'mask',
+            self::UNDERLINE, self::NO_UNDERLINE => 'underline',
+            self::INVERSE, self::NO_INVERSE => 'inverse',
             default => null,
         };
     }
