@@ -10,7 +10,7 @@ use MiniPaviAcc\AccMessage;
 use MiniPaviAcc\Directory;
 use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Page;
-use MiniPaviService\Vdt\VdtHelper;
+use MiniPaviService\Vdt\Vdt;
 
 /**
  * Directory of the services, SERVICES_PER_PAGE per page (config/pages/directory.xml): Suite and
@@ -55,10 +55,10 @@ final class DirectoryController extends PaginatedController {
             $service = $this->directory->getService(trim($request->content()[0] ?? ''));
 
             if ($service === null) {
-                return $this->stay($paginator, VdtHelper::writeLine0($this->page->message(AccMessage::UnknownService)));
+                return $this->stay($paginator, Vdt::line0($this->page->message(AccMessage::UnknownService)));
             }
 
-            return Response::connectTo($service->url, VdtHelper::writeLine0($this->page->message(AccMessage::Connecting)));
+            return Response::connectTo($service->url, Vdt::line0($this->page->message(AccMessage::Connecting)));
         }
 
         return $this->stay($paginator);
