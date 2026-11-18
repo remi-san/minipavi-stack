@@ -8,7 +8,9 @@ use MiniPavi\MiniPaviCli;
 use MiniPaviService\Gateway\Client;
 use MiniPaviService\Gateway\GatewayRequest;
 use MiniPaviService\Gateway\GatewayResponse;
+use MiniPaviService\Gateway\InputCommand;
 use MiniPaviService\Gateway\NoClientState;
+use MiniPaviService\Minitel\FunctionKey;
 use MiniPaviService\Minitel\Terminal;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
@@ -18,8 +20,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * Client of the MiniPavi gateway, through the static MiniPaviCli, used unchanged: it reads the
  * gateway's request itself (MiniPaviCli::start(), from the body of the HTTP request), and
  * writes the answer itself (MiniPaviCli::send()): what it writes is captured as the body of
- * the HTTP response, which the Kernel sends. With VdtHelper (Videotex helpers) and
- * InputCommand (input commands), the only classes calling MiniPaviCli.
+ * the HTTP response, which the Kernel sends. It sends input commands as MiniPavi's (InputTxt,
+ * InputMsg). With VdtHelper (Videotex helpers), the only class calling MiniPaviCli.
  *
  * @implements Client<NoClientState>
  */
@@ -82,7 +84,7 @@ final class MiniPaviClient implements Client
                 $answer->next ?? $request->serviceUrl,
                 $answer->context,
                 $answer->echo,
-                $answer->command,
+                self::command($answer->command),
                 $answer->directCall->value ?? false,
             );
         } finally {
@@ -90,6 +92,44 @@ final class MiniPaviClient implements Client
         }
 
         return new Response(200, [], $body);
+    }
+
+    /**
+     * The command for the gateway, as MiniPaviCli builds it: InputTxt for a text field,
+     * InputMsg for a message; null for none
+     *
+     * @return ?array<string, mixed>
+     */
+    private static function command(?InputCommand $command): ?array
+    {
+        if ($command === null) {
+            return null;
+        }
+        $field = $command->field;
+        $validWith = FunctionKey::masks(...$field->validWith);
+        if ($field->isMessage()) {
+            return MiniPaviCli::createInputMsgCmd(
+                $field->col,
+                $field->row,
+                $field->length,
+                $field->lines,
+                $validWith,
+                $field->cursor,
+                $field->spaceChar,
+                $command->prefill,
+            );
+        }
+
+        return MiniPaviCli::createInputTxtCmd(
+            $field->col,
+            $field->row,
+            $field->length,
+            $validWith,
+            $field->cursor,
+            $field->spaceChar,
+            char: '',
+            preFill: $command->prefill[0] ?? '',
+        );
     }
 
     /**

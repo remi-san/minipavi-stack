@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace MiniPaviService\Tests\Page\Parser;
 
+use MiniPaviService\Gateway\InputCommand;
 use MiniPaviService\Message\FrameworkMessage;
 use MiniPaviService\Message\Messages;
 use MiniPaviService\Minitel\FunctionKey;
+use MiniPaviService\Minitel\InputField;
 use MiniPaviService\Minitel\Keyboard;
 use MiniPaviService\Minitel\LocalEcho;
 use MiniPaviService\Minitel\Scroll;
@@ -246,37 +248,17 @@ final class PageXmlParserTest extends TestCase
         );
         $twoLines = $this->parse('<page type="static"><input/></page>');
 
-        self::assertSame(
-            [
-                'name' => 'InputTxt',
-                'param' => [
-                    'x' => 5,
-                    'y' => 20,
-                    'l' => 10,
-                    'char' => '',
-                    'spacechar' => '.',
-                    'prefill' => 'abc',
-                    'cursor' => 'on',
-                    'validwith' => FunctionKey::masks(FunctionKey::Send, FunctionKey::Next),
-                ],
-            ],
-            $oneLine->inputCommand(['abc'])?->toArray()['COMMAND'] ?? null,
+        self::assertEquals(
+            new InputCommand(
+                new InputField(row: 20, col: 5, length: 10, validWith: [FunctionKey::Send, FunctionKey::Next]),
+                ['abc'],
+            ),
+            $oneLine->inputCommand(['abc']),
         );
-        self::assertSame(
-            [
-                'name' => 'InputMsg',
-                'param' => [
-                    'x' => 1,
-                    'y' => 13,
-                    'w' => 40,
-                    'h' => 2,
-                    'spacechar' => '.',
-                    'prefill' => [],
-                    'cursor' => 'on',
-                    'validwith' => FunctionKey::Send->mask(),
-                ],
-            ],
-            $twoLines->inputCommand()?->toArray()['COMMAND'] ?? null,
+        // By default: two lines from row 13, the whole width, validated with Envoi
+        self::assertEquals(
+            new InputCommand(new InputField(row: 13, col: 1, length: 40, lines: 2, validWith: [FunctionKey::Send])),
+            $twoLines->inputCommand(),
         );
         self::assertNull($this->parse('<page type="static"/>')->inputCommand());
     }
