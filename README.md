@@ -19,7 +19,7 @@ Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home servi
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
 | http://localhost:8083/MiniPaviAcc/ | Home service (MiniPavi's MiniPaviAcc), opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
-| http://localhost:8083/MyService/ | A service linked or created in `services/` (see [Services built on the framework](#services-built-on-the-framework)), opened in the local emulator (type `http://services/MyService/` on the home page) |
+| http://localhost:8083/MyService/ | A service linked or created in `services/` (see [Your own services](#your-own-services)), opened in the local emulator (type `http://services/MyService/` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
@@ -65,14 +65,13 @@ e.g. after a `MINIPAVI_VERSION` bump that fixes or changes the code.
 | ----- | ----- |
 | `wsconnect-handshake-frames.patch` | WebSocket servers that send data right after the handshake (e.g. EXTcall's `hacker`) stay on "Veuillez patienter": the gateway discarded the frames that arrived in the same packet as the handshake response |
 
-## Services built on the framework
+## Your own services
 
-Any folder of `services/` with a `composer.json` is a service built on
-[the framework](https://github.com/remi-san/minipavi-service): the `composer` service
-installs its packages, and the `services` container serves its `public/` folder at
-`/<folder name>`. `services/` ignores everything this repository doesn't track, so they are
-created there (see [Developing your own service](#developing-your-own-service)) or linked
-there.
+Any folder of `services/` with a `composer.json` is a PHP service of your own: the `composer`
+service installs its packages, and the `services` container serves its `public/` folder at
+`/<folder name>`, with `GATEWAY_URL`, `EMULATOR_URL` and `CONTEXT_SECRET` in its environment.
+`services/` ignores everything this repository doesn't track, so they are created there or
+linked there.
 
 ### Services in their own repositories
 
@@ -89,45 +88,9 @@ docker compose up -d --build services   # http://localhost:8083/MyService/
 The `services` container mounts this repository's parent folder, read-only, so that the link
 resolves there too (set `STACK_DIR` in `.env` if this repository's folder isn't named
 `minipavi-stack`). A linked service installs its own `vendor/`: the `composer` service only
-installs those of the folders of `services/`. Edits to its config show up on the next
-connection. On the Minitel, type `http://services/MyService/` on the home page.
-
-## Developing your own service
-
-[The framework](https://github.com/remi-san/minipavi-service) has the building blocks: XML
-pages and templates, controllers, routing.
-
-### From the skeleton
-
-[The skeleton](https://github.com/remi-san/minipavi-service-skeleton)
-(`remi-san/minipavi-service-skeleton`) is a service to start from: a home page asking for the
-user's name and greeting them, with its controller, messages, container and functional test.
-Create yours in `services/`, from the root of the repository:
-
-```sh
-composer create-project remi-san/minipavi-service-skeleton services/MyService --stability=dev
-docker compose up -d --build services   # http://localhost:8083/MyService/ (the gateway: http://services/MyService/)
-```
-
-`--stability=dev` takes the skeleton's `main` (from Packagist).
-
-Then, in `services/MyService/`:
-
-| Path | Role |
-|---|---|
-| `public/index.php` | entry point: the framework's `KernelBuilder`, with the logger, `CONTEXT_SECRET`, and the URLs and emulator of the environment |
-| `config/container.php` | the routes and controllers (PHP-DI, lazy controllers), the messages, the environment |
-| `config/pages/home.xml` | the home page (`type="template"`) |
-| `config/messages.xml`, `src/AppMessage.php` | the texts shown on screen, and their enum |
-| `src/Controller/HomeController.php` | the home screen's logic |
-| `tests/HomeTest.php` | a user's session, with the framework's `ServiceTester` (`composer test`) |
-
-`composer lint` checks its pages, `composer cs` and `composer analyse` its code (Mago's
-formatter, linter and analyzer, `mago.toml`). Rename it in `composer.json` (`name`, and the `App\`
-namespace if you wish). To reach it from the Minitel, type its URL,
-`http://services/MyService/`, on the home page, or make it the gateway's default service
-(`MINIPAVI_DEFAULT_URL` in `.env`). The skeleton's own
-repository checks it, by creating a service from it.
+installs those of the folders of `services/`. Edits to its files show up on the next
+connection. To reach it from the Minitel, type its URL, `http://services/MyService/`, on the
+home page, or make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`).
 
 ### On the host
 
@@ -165,53 +128,17 @@ docker compose --profile asterisk up -d --build
 
 ## Deploying a service
 
-A service built on the framework can run on any server with nginx and PHP-FPM (8.4 or later,
-with the `mbstring` and `xml` extensions), called by the public MiniPavi gateway. Opening it in
-a browser redirects to the minipavi.fr emulator, which opens it through the minipavi.fr
-gateway (the service only does that when `EMULATOR_URL` is not set, as on such a server).
-
-`deploy/build.sh` builds a release of a service of `services/`, with Docker:
+A service of `services/` can run on any server with nginx and PHP-FPM, called by the public
+MiniPavi gateway. `deploy/build.sh` builds a release of it, with Docker:
 
 ```sh
 deploy/build.sh MyService         # dist/MyService.tar.gz
 ```
 
-It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
-`vendor/`: the server needs neither Composer nor this repository. On the server, an nginx
-site can serve `public/` over HTTP and HTTPS without a redirect, with the context's secret key in a
-root-only file.
-
-## Tools
-
-The framework's command line, `bin/minipavi` (`vendor/bin/minipavi` in a service), works on
-pages and Videotex files (`minipavi list` lists its commands). It needs PHP 8.2 and the
-framework's Composer packages (`composer install` in a service, or in a clone of the framework).
-
-`minipavi lint` checks every page of a service, and `minipavi preview` prints the screen a
-page draws (see [the framework's README](https://github.com/remi-san/minipavi-service#command-line)). In a service:
-
-```sh
-cd services/MyService && composer install
-composer lint                                              # its pages, as CI does
-vendor/bin/minipavi preview config/pages/home.xml          # the home page, as text
-```
-
-`minipavi vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
-x columns and y rows (negative: left, up; put `--` before the arguments, or a negative
-number is read as an option):
-
-```sh
-cd services/MyService && composer install                        # a service with .vdt files
-vendor/bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
-vendor/bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
-```
-
-It uses the framework's `MiniPaviService\Vdt` classes, which also draw the `<image>` elements
-of pages (see [the framework's README](https://github.com/remi-san/minipavi-service#videotex-content)): the page is
-played on a simulated screen rather than having its positions patched, as text also flows
-from cell to cell. Characters pushed off the screen are dropped instead of wrapping onto the
-next row, and the cursor is positioned again, with the current attributes, where needed.
-Row 0 (the status line) is not moved.
+It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the service's
+Composer packages installed: the server needs neither Composer nor this repository. On the
+server, an nginx site can serve `public/` over HTTP and HTTPS without a redirect, with the
+context's secret key in a root-only file.
 
 ## Useful commands
 
