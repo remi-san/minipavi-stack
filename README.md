@@ -19,7 +19,7 @@ Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home servi
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
 | http://localhost:8083/MiniPaviAcc/ | Home service (MiniPavi's MiniPaviAcc), opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
-| http://localhost:8083/MyService/ | MyService service, when linked into `services/` (see [Services in their own repositories](#services-in-their-own-repositories)), opened in the local emulator (type `http://services/MyService/` on the home page) |
+| http://localhost:8083/MyService/ | A service linked or created in `services/` (see [Services built on the framework](#services-built-on-the-framework)), opened in the local emulator (type `http://services/MyService/` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
@@ -76,13 +76,11 @@ there.
 
 ### Services in their own repositories
 
-A service can live in its own repository, as MyService does:
-[remi-san/my-service](https://github.com/remi-san/my-service), the Minitel version of
-[example.com](https://example.com/). To run it in this stack, clone it next to
-this repository and link it into `services/`:
+A service can live in its own repository. To run it in this stack, clone it next to this
+repository and link it into `services/`:
 
 ```sh
-git clone git@github.com:remi-san/my-service.git ../my-service
+git clone git@github.com:<owner>/my-service.git ../my-service
 ln -s ../../my-service services/MyService
 (cd services/MyService && composer install)
 docker compose up -d --build services   # http://localhost:8083/MyService/
@@ -179,10 +177,9 @@ deploy/build.sh MyService         # dist/MyService.tar.gz
 ```
 
 It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
-`vendor/`: the server needs neither Composer nor this repository. MyService's repository,
-[remi-san/my-service](https://github.com/remi-san/my-service), has a complete example: its own build script, its nginx
-site (`minitel.example.com`, HTTP and HTTPS without a redirect, the context's secret key in
-a root-only file), and the steps to install, update and check a release.
+`vendor/`: the server needs neither Composer nor this repository. On the server, an nginx
+site can serve `public/` over HTTP and HTTPS without a redirect, with the context's secret key in a
+root-only file.
 
 ## Tools
 
@@ -204,7 +201,7 @@ x columns and y rows (negative: left, up; put `--` before the arguments, or a ne
 number is read as an option):
 
 ```sh
-cd services/MyService && composer install                         # a service with .vdt files
+cd services/MyService && composer install                        # a service with .vdt files
 vendor/bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
 vendor/bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```

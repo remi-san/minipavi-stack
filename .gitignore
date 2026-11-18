@@ -1,6 +1,6 @@
 .env
 # Everything in services/ but browser-redirect.php: the services built on the framework,
-# linked there (e.g. a symlink to a clone of my-service) or created there
+# linked there (e.g. a symlink to a clone of the service's repository) or created there
 /services/*
 !/services/browser-redirect.php
 dist/

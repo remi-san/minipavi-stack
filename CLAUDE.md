@@ -13,12 +13,11 @@ unmodified from the upstream release) and, optionally, Asterisk with the V23 sof
 | `services/` (the rest) | Git-ignored: services built on the framework, linked there (symlinks to clones beside this repository, e.g. `services/MyService` → `../../my-service`) or created there, served by the stack at `http://services/<folder>/` |
 | `deploy/build.sh` | Builds a release of a service of `services/` |
 
-The MiniPavi service framework, the skeleton to start a service from, and MyService each have
-their own repository (with its own CLAUDE.md):
+The MiniPavi service framework and the skeleton to start a service from each have their own
+repository (with its own CLAUDE.md):
 [remi-san/minipavi-service](https://github.com/remi-san/minipavi-service),
-[remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton),
-[remi-san/my-service](https://github.com/remi-san/my-service). Their work happens
-there; this repository only runs them.
+[remi-san/minipavi-service-skeleton](https://github.com/remi-san/minipavi-service-skeleton). So do
+the services linked into `services/`. Their work happens there; this repository only runs them.
 
 ## Workflow for fixing an issue
 
