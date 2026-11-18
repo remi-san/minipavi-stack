@@ -65,9 +65,14 @@ services:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
       # Services built on the framework (each one's public/ at /<folder name>, e.g.
-      # /MiniPaviAcc; src/, config/, vendor/ beside it), editable without rebuilding
-      - ./services:/app/services:ro
+      # /MiniPaviAcc; src/, config/, vendor/ beside it), editable without rebuilding.
+      # The stack's parent folder, read-only, so that the services linked into
+      # services/ (symlinks to clones beside the stack, e.g. ../../my-service)
+      # resolve there too
+      - ..:/workspace:ro
     environment:
+      # services/ in the mount above: the stack's folder name, minipavi-stack unless set
+      SERVICES_DIR: /workspace/${STACK_DIR:-minipavi-stack}/services
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
       # Key signing the context the services send to the gateway

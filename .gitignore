@@ -1,4 +1,9 @@
 .env
+# Everything in services/ but what this repository tracks: the services linked there (e.g. a
+# symlink to a clone of my-service) or created there
+/services/*
+!/services/MiniPaviAcc/
+!/services/browser-redirect.php
 services/*/vendor/
 dist/
 services/*/.phpunit.cache/

@@ -70,7 +70,7 @@ FROM web AS webmedia
 COPY --from=src /src/webmedia/ /var/www/html/
 
 # --- Services built on the framework: their Composer packages --------------------
-# Every folder of services/ with a composer.json (MiniPaviAcc, MyService...). The
+# Every folder of services/ with a composer.json (MiniPaviAcc...). The
 # framework (remi-san/minipavi-service) comes from Packagist, as their
 # composer.lock pins it
 FROM composer:2.8 AS services-vendor
@@ -82,18 +82,25 @@ RUN for dir in /app/services/*/; do \
 
 # --- MiniPaviAcc (home service) and EXTcall (bridge to third-party servers) ---
 FROM web AS services
-# Services built on the framework (MiniPaviAcc, MyService...): services/, outside
-# the site, under /app, with just each service's public/ folder served at
-# /<folder name> (e.g. /MiniPaviAcc). Compose mounts the folder, with the vendor/
-# installed by its "composer" service; the image gets its own copy so that it also
-# runs without the mount.
+# Services built on the framework (MiniPaviAcc, and those linked or created there):
+# services/, outside the site, with just each service's public/ folder served at
+# /<folder name> (e.g. /MiniPaviAcc). The image has its own copy, under /app; Compose
+# mounts the folder instead (SERVICES_DIR), within the stack's parent folder so that
+# services linked there (symlinks to clones beside the stack) resolve. Which services
+# there are is only known when the container starts: services-aliases writes Apache's
+# aliases then.
 COPY --from=services-vendor /app/ /app/
-RUN for public in /app/services/*/public; do \
-        name=$(basename "$(dirname "$public")"); \
-        printf '%s\n' \
-            "Alias /$name $public" \
-            "<Directory $public>" '    Require all granted' '</Directory>'; \
-    done > /etc/apache2/conf-enabled/framework-services.conf
+ENV SERVICES_DIR=/app/services
+RUN printf '%s\n' \
+        '#!/bin/sh' \
+        '# Serves the public/ folder of each service of $SERVICES_DIR at /<folder name>' \
+        'for public in "$SERVICES_DIR"/*/public; do' \
+        '    [ -d "$public" ] || continue' \
+        '    name=$(basename "$(dirname "$public")")' \
+        '    printf "%s\\n" "Alias /$name $public" "<Directory $public>" "    Require all granted" "</Directory>"' \
+        'done > /etc/apache2/conf-enabled/framework-services.conf' \
+        > /usr/local/bin/services-aliases \
+    && chmod +x /usr/local/bin/services-aliases
 # EXTcall: the upstream folder, unmodified (including its own MiniPaviCli.php and
 # extcall.conf, whose connect key the gateway accepts). Browser requests to it are
 # routed by Apache to browser-redirect.php, so that they open in the local emulator.
@@ -109,11 +116,11 @@ RUN a2enmod rewrite \
         'Alias /browser-redirect.php /var/www/redirect/browser-redirect.php' \
         '<Directory /var/www/redirect>' '    Require all granted' '</Directory>' \
         > /etc/apache2/conf-enabled/extcall.conf
-# No startup rewrites: MiniPaviAcc reads its settings from the environment, and
-# EXTcall stays as shipped
+# At startup, only the services' aliases are written: MiniPaviAcc reads its settings
+# from the environment, and EXTcall stays as shipped
 ENTRYPOINT ["docker-php-entrypoint"]
 # Setting ENTRYPOINT clears the inherited CMD
-CMD ["apache2-foreground"]
+CMD ["sh", "-c", "services-aliases && exec apache2-foreground"]
 
 # --- Asterisk build: spandsp + Asterisk + MiniPavi V23 softmodem module -------
 FROM debian:bookworm-slim AS asterisk-build
