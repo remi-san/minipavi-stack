@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace MiniPaviService\Controller;
 
 use MiniPaviService\Controller;
-use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Parameters\Parameters;
+use MiniPaviService\Controller\Parameters\ParametersType;
 
 /**
  * Controller running the method of its state (ControllerState): onDisplay() to show its
@@ -14,8 +14,9 @@ use MiniPaviService\Controller\Parameters\Parameters;
  * onInit() and onInitInput() show the screen too, unless overridden.
  *
  * A state the controller doesn't know (e.g. kept in the context by an older version of the
- * service) starts it again, as ControllerState::Init. It declares the class of its parameters
- * (parametersType(), NoParameters for none), with @extends AbstractController<TheClass>. A
+ * service) starts it again, as ControllerState::Init. It declares the type of its
+ * parameters (parametersType(): ParametersType::none() for none), and names their class in
+ * its extends tag (AbstractController<TheClass>). A
  * controller with states of its own implements Controller, with its own enum.
  *
  * @template TParameters of Parameters
@@ -28,6 +29,15 @@ abstract class AbstractController implements Controller
     {
         return ControllerState::Init;
     }
+
+    /**
+     * Type of its parameters: ParametersType::none() for none, or e.g.
+     * ParametersType::of(PageParameters::class). Abstract, so that a controller declaring a
+     * type of parameters (@extends) can't inherit another one
+     *
+     * @return ParametersType<TParameters>
+     */
+    abstract public function parametersType(): ParametersType;
 
     public function run(Request $request): Response
     {

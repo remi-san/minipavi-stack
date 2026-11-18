@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\AppMessage;
 use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Parameters\ParametersType;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Minitel\FunctionKey;
@@ -27,9 +28,9 @@ final class HomeController extends AbstractController
         private Page $page,
     ) {}
 
-    public function parametersType(): string
+    public function parametersType(): ParametersType
     {
-        return NoParameters::class;
+        return ParametersType::none();
     }
 
     protected function onDisplay(Request $request): Response

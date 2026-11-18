@@ -4,6 +4,7 @@ namespace Octoblue\Controller;
 
 use MiniPaviService\Controller\AbstractController;
 use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Parameters\ParametersType;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Minitel\FunctionKey;
@@ -19,10 +20,6 @@ use Octoblue\OctoblueMessage;
  */
 final class MenuController extends AbstractController {
 
-    public function parametersType(): string {
-        return NoParameters::class;
-    }
-
     /**
      * @param array<string, string> $choices route to open for each choice the user can type
      * @param ?string $parent route of the Sommaire key, null for the home menu
@@ -32,6 +29,10 @@ final class MenuController extends AbstractController {
         private array $choices,
         private ?string $parent = null,
     ) {
+    }
+
+    public function parametersType(): ParametersType {
+        return ParametersType::none();
     }
 
     protected function onDisplay(Request $request): Response {

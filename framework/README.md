@@ -23,7 +23,7 @@ which depend on nothing above them):
 | `MiniPaviService` | the `Controller` and `Page` interfaces |
 | `Core\` | the runtime: `Service`, `Router` and its `Route`s, `Context` and its `RouteContext`s, `RequestFlow` |
 | `Controller\` | `AbstractController`, `Request`, `Response` and the response types, `Flow`, the states (`State`, `ControllerState`) |
-| `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, and the raw `Values` they are read from |
+| `Controller\Parameters\` | what a controller keeps: `Parameters`, `NoParameters`, their `ParametersType` (what `Controller::parametersType()` returns), and the raw `Values` they are read from |
 | `Controller\Pagination\` | `PaginatedController`, the `PaginatedList` it shows and its `ShownPage`, `Paginator`, `PageParameters` |
 | `Page\` | static and template pages, their display elements, and the page XML parser |
 | `Message\` | the messages shown on screen: `Message`, `FrameworkMessage`, `Messages` and their XML parser |
@@ -305,9 +305,9 @@ KernelBuilder::for($router, $messages)
       public function __construct(private Page $page) {}
 
       // What it keeps besides its state: nothing
-      public function parametersType(): string
+      public function parametersType(): ParametersType
       {
-          return NoParameters::class;
+          return ParametersType::none();
       }
 
       // Shows the screen (onInit() and onInitInput() do the same, unless overridden)
@@ -392,8 +392,9 @@ KernelBuilder::for($router, $messages)
   from end to end, and the static analysis checks it. A controller declares:
   - `initialState()`: a case of the string-backed enum of its states, implementing `State`
     (`ControllerState::Init` for an `AbstractController`);
-  - `parametersType()`: the class of its parameters, implementing `Parameters`
-    (`NoParameters` for none);
+  - `parametersType()`: the type of its parameters, a `ParametersType` of a class implementing
+    `Parameters` (`ParametersType::of(DirectoryParameters::class)`, or `ParametersType::none()`
+    for none);
 
   and gets them typed: `Request<TState, TParameters>`, `$request->state()` and
   `$request->parameters()`. Its responses keep a case of its enum and an object of its class
@@ -430,9 +431,9 @@ KernelBuilder::for($router, $messages)
           return SearchState::Init;
       }
 
-      public function parametersType(): string
+      public function parametersType(): ParametersType
       {
-          return DirectoryParameters::class;
+          return ParametersType::of(DirectoryParameters::class);
       }
 
       public function run(Request $request): Response

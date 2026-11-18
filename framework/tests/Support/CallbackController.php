@@ -7,6 +7,7 @@ namespace MiniPaviService\Tests\Support;
 use MiniPaviService\Controller;
 use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Parameters\Parameters;
+use MiniPaviService\Controller\Parameters\ParametersType;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 
@@ -19,21 +20,26 @@ use MiniPaviService\Controller\Response;
  */
 final readonly class CallbackController implements Controller
 {
+    /** @var ParametersType<TParameters> */
+    private ParametersType $parametersType;
+
     /**
-     * @param class-string<TParameters> $parametersType
+     * @param class-string<TParameters> $parameters the class of its parameters
      * @param \Closure(Request<ControllerState, TParameters>): Response $run
      */
     public function __construct(
-        private string $parametersType,
+        string $parameters,
         private \Closure $run,
-    ) {}
+    ) {
+        $this->parametersType = ParametersType::of($parameters);
+    }
 
     public function initialState(): ControllerState
     {
         return ControllerState::Init;
     }
 
-    public function parametersType(): string
+    public function parametersType(): ParametersType
     {
         return $this->parametersType;
     }
