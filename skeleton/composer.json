@@ -3,14 +3,11 @@
     "description": "Skeleton of a Minitel service built on the MiniPavi service framework",
     "license": "GPL-3.0-or-later",
     "type": "project",
-    "repositories": [
-        { "type": "path", "url": "../../framework" }
-    ],
     "require": {
         "php": ">=8.4",
         "monolog/monolog": "^3.13",
         "php-di/php-di": "^7.1",
-        "remi-san/minipavi-service": "*@dev"
+        "remi-san/minipavi-service": "dev-main"
     },
     "require-dev": {
         "carthage-software/mago": "^1.60",
