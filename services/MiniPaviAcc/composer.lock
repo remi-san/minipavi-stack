@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3febbd654920bfcf3c2cefebc0e02086",
+    "content-hash": "b49a937d35ba9d222dbe21acef6ab984",
     "packages": [
         {
             "name": "laravel/serializable-closure",
@@ -808,35 +808,17 @@
                     "MiniPaviService\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "MiniPaviService\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "mago lint --fail-on-out-of-sync-baseline",
-                    "mago analyze"
-                ],
-                "cs": [
-                    "mago format --check"
-                ],
-                "cs-fix": [
-                    "mago format"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "GPL-3.0-or-later"
             ],
             "description": "Framework for Minitel services on MiniPavi: XML pages and templates, controllers, routing",
             "support": {
-                "source": "https://github.com/remi-san/minipavi-service/tree/main",
-                "issues": "https://github.com/remi-san/minipavi-service/issues"
+                "issues": "https://github.com/remi-san/minipavi-service/issues",
+                "source": "https://github.com/remi-san/minipavi-service/tree/v0.1.0"
             },
-            "time": "2026-11-18T15:58:41+00:00"
+            "time": "2026-11-18T15:58:41+00:00",
+            "published-time": "2026-11-18T16:48:27+00:00"
         },
         {
             "name": "symfony/console",
