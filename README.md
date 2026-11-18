@@ -19,7 +19,7 @@ Open the emulator at <http://localhost:8081/>, which shows the local MiniPaviAcc
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
 | http://localhost:8083/MiniPaviAcc/ | Local home service, opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
-| http://localhost:8083/MyService/ | MyService service, opened in the local emulator (code `myservice` on the home page) |
+| http://localhost:8083/MyService/ | MyService service, when linked into `services/` (see [Services in their own repositories](#services-in-their-own-repositories)), opened in the local emulator (code `myservice` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
@@ -32,7 +32,7 @@ To publish a service on a public server, see [Deploying a service](#deploying-a-
 | `minipavi`      | `gateway`    | `minipavi.php`: accepts WebSocket, telnet and Asterisk connections, calls the services |
 | `emulator`      | `emulator`   | `emulminitel` web emulator |
 | `webmedia`      | `webmedia`   | WebMedia page (video/sound/images next to a session) |
-| `services`      | `services`   | `MiniPaviAcc` (home page and directory), `MyService` (MyService) and `EXTcall` (bridge to third-party telnet/WS/phone servers). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
+| `services`      | `services`   | `MiniPaviAcc` (home page and directory), the services linked or created in `services/` (e.g. `MyService`) and `EXTcall` (bridge to third-party telnet/WS/phone servers). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
 | `asterisk`      | `asterisk`   | Asterisk 22 + spandsp + `app_softmodemminipavi` (profile `asterisk`) |
 
 All images are targets of the single `Dockerfile` and share one download of the
@@ -128,23 +128,25 @@ e.g. after a `MINIPAVI_VERSION` bump that fixes or changes the code.
 | ----- | ----- |
 | `wsconnect-handshake-frames.patch` | WebSocket servers that send data right after the handshake (e.g. EXTcall's `hacker`) stay on "Veuillez patienter": the gateway discarded the frames that arrived in the same packet as the handshake response |
 
-### MyService
+### Services in their own repositories
 
-`services/MyService/` is the Minitel version of [example.com](https://example.com/),
-built on the framework (namespace `MyService`): a home menu (who we are, games, team, news,
-social links), the list of games, and a page per game (story, concept, mechanics, technical
-sheet). Open it at <http://localhost:8083/MyService/>, or type `myservice` on the home page.
+A service can live in its own repository, as MyService does:
+[remi-san/my-service](https://github.com/remi-san/my-service), the Minitel version of
+[example.com](https://example.com/). To run it in this stack, clone it next to
+this repository and link it into `services/`, which ignores everything it doesn't track:
 
-| Path | What |
-| ---- | ---- |
-| `config/pages/home.xml`, `games.xml` | the two menus (static pages); their choices are mapped to screens in `public/index.php` |
-| `config/pages/article.xml` | template of the text screens: 16 lines of 38 characters per page, *Suite* / *Retour* to change page, *Sommaire* to go back |
-| `config/articles/*.xml` | the text screens, one per file, whose route is the file name; the format is documented in `about.xml` |
-| `src/Controller/` | `MenuController` (a typed number opens a screen) and `ArticleController` (paged article) |
-| `src/Article/` | `Article` (text cut into lines and pages) and its parser |
+```sh
+git clone git@github.com:remi-san/my-service.git ../my-service
+ln -s ../../my-service services/MyService
+(cd services/MyService && composer install)
+docker compose up -d --build services   # http://localhost:8083/MyService/, or code myservice
+```
 
-Like MiniPaviAcc, the folder is mounted into the `services` container: edits to its config
-show up on the next connection.
+The `services` container mounts this repository's parent folder, read-only, so that the link
+resolves there too (set `STACK_DIR` in `.env` if this repository's folder isn't named
+`minipavi-stack`). A linked service installs its own `vendor/`: the `composer` service only
+installs those of the folders of `services/`. Edits to its config show up on the next
+connection.
 
 Any folder of `services/` with a `composer.json` is a service built on the framework: the
 `composer` service installs its packages, and the `services` image serves its `public/`
@@ -223,86 +225,22 @@ docker compose --profile asterisk up -d --build
 
 ## Deploying a service
 
-A service built on the framework can run on any server with nginx and PHP-FPM, called by the
-public MiniPavi gateway: e.g. MyService at `minitel.example.com`. Opening it in a browser
-redirects to the minipavi.fr emulator, which opens it through the minipavi.fr gateway (the
-service only does that when `EMULATOR_URL` is not set, as on such a server).
+A service built on the framework can run on any server with nginx and PHP-FPM (8.4 or later,
+with the `mbstring` and `xml` extensions), called by the public MiniPavi gateway. Opening it in
+a browser redirects to the minipavi.fr emulator, which opens it through the minipavi.fr
+gateway (the service only does that when `EMULATOR_URL` is not set, as on such a server).
 
-1. **Build** a release here, with Docker:
+`deploy/build.sh` builds a release of a service of `services/`, with Docker:
 
-   ```sh
-   deploy/build.sh MyService          # dist/MyService.tar.gz
-   ```
+```sh
+deploy/build.sh MiniPaviAcc       # dist/MiniPaviAcc.tar.gz
+```
 
-   It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
-   `vendor/`: the server needs neither Composer nor this repository.
-
-2. **Server requirements:** PHP-FPM 8.4 or later with the `mbstring` and `xml` extensions
-   (e.g. `apt install php8.4-fpm php8.4-mbstring php8.4-xml`): the services' controllers are
-   lazy objects, a PHP 8.4 feature. And a DNS record for
-   `minitel.example.com` pointing to the server.
-
-3. **Install** the release in its own folder, and point `current` at it:
-
-   ```sh
-   scp dist/MyService.tar.gz server:/tmp/
-   ssh server
-   release=/var/www/minitel.example.com/releases/$(date +%Y%m%d%H%M%S)
-   sudo mkdir -p "$release" && sudo tar xzf /tmp/MyService.tar.gz -C "$release"
-   sudo ln -sfn "$release" /var/www/minitel.example.com/current
-   ```
-
-   To update, install the new release the same way; to roll back, point `current` at the
-   previous one. The files only need to be readable by PHP-FPM's user (e.g. `www-data`).
-
-4. **nginx:** get a certificate, then add the site from
-   [`deploy/nginx/minitel.example.com.conf`](deploy/nginx/minitel.example.com.conf)
-   (check `fastcgi_pass` against your PHP-FPM socket):
-
-   ```sh
-   sudo certbot certonly --nginx -d minitel.example.com
-   sudo cp minitel.example.com.conf /etc/nginx/sites-available/
-   sudo ln -s ../sites-available/minitel.example.com.conf /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   ```
-
-   The site answers on HTTP and HTTPS, without redirecting HTTP to HTTPS: the gateway POSTs to
-   the service, and a redirect would turn its POST into a GET. Only `public/index.php` runs;
-   nothing else of the release is served.
-
-   The service signs the context it sends to the gateway with a secret key, so that it can't
-   be forged. Keep the key out of the repository, in a file only root reads, included next to
-   the other `fastcgi_param`s (`include /etc/nginx/minitel-secret.conf;`). Without it, the
-   context isn't signed, and the service logs a warning on each request:
-
-   ```sh
-   echo "fastcgi_param CONTEXT_SECRET $(openssl rand -base64 32);" | sudo tee /etc/nginx/minitel-secret.conf
-   sudo chmod 600 /etc/nginx/minitel-secret.conf
-   ```
-
-   nginx terminates TLS itself here, so the service knows when a request came over HTTPS. If
-   another reverse proxy terminates TLS in front of it, tell the service, with a
-   `fastcgi_param` next to the others: its public URL, or the proxy to trust for
-   `X-Forwarded-Proto`:
-
-   ```nginx
-   fastcgi_param SERVICE_URL https://minitel.example.com;
-   # or: fastcgi_param TRUSTED_PROXIES 10.0.0.1;
-   ```
-
-5. **Check** it: a browser opening <https://minitel.example.com/> lands on the minipavi.fr
-   emulator with the service, and the gateway's first request gets a page:
-
-   ```sh
-   curl -s -A MiniPAVI -H 'Content-Type: application/json' \
-     --data '{"PAVI":{"version":"1.6","uniqueId":"1","remoteAddr":"test","typesocket":"websocket","versionminitel":"???","content":[],"context":"","fctn":"CNX"}}' \
-     https://minitel.example.com/ | head -c 200
-   ```
-
-Users reach the service with the link <https://minitel.example.com/>, or by typing
-`https://minitel.example.com/` as the code on the minipavi.fr home page (which accepts
-URLs). PHP errors go to PHP-FPM's log; nginx logs to
-`/var/log/nginx/minitel.example.com.*.log`.
+It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
+`vendor/`: the server needs neither Composer nor this repository. MyService's repository,
+[remi-san/my-service](https://github.com/remi-san/my-service), has a complete example: its own build script, its nginx
+site (`minitel.example.com`, HTTP and HTTPS without a redirect, the context's secret key in
+a root-only file), and the steps to install, update and check a release.
 
 ## Tools
 
@@ -314,9 +252,9 @@ framework's Composer packages (`composer install` in a service, or in a clone of
 page draws (see [the framework's README](https://github.com/remi-san/minipavi-service#command-line)). In a service:
 
 ```sh
-cd services/MyService && composer install
+cd services/MiniPaviAcc && composer install
 composer lint                                              # its pages, as CI does
-vendor/bin/minipavi preview config/pages/home.xml          # the home page, as text
+vendor/bin/minipavi preview config/pages/index.xml         # the home page, as text
 ```
 
 `minipavi vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
@@ -324,7 +262,7 @@ x columns and y rows (negative: left, up; put `--` before the arguments, or a ne
 number is read as an option):
 
 ```sh
-cd services/MyService && composer install
+cd services/MyService && composer install                         # a service with .vdt files
 vendor/bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
 vendor/bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```
