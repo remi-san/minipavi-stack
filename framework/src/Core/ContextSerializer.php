@@ -32,16 +32,20 @@ final readonly class ContextSerializer
      */
     public function serialize(Context $context): string
     {
-        $kept = $context->kept();
+        // The format, here only: each kept state by its value, each kept parameters by theirs
+        $states = [];
+        $parameters = [];
+        foreach ($context->kept() as $route => $kept) {
+            $states[$route] = $kept->state->value;
+            // An object, even empty: {} rather than []
+            $parameters[$route] = (object) $kept->parameters->toArray();
+        }
         try {
             return $this->signer->sign(json_encode(
                 [
                     'route' => $context->route(),
-                    'states' => (object) array_map(static fn(RouteContext $route) => $route->state()->value, $kept),
-                    'parameters' => (object) array_map(
-                        static fn(RouteContext $route) => (object) $route->parameters()->toArray(),
-                        $kept,
-                    ),
+                    'states' => (object) $states,
+                    'parameters' => (object) $parameters,
                 ],
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
             ));
@@ -52,16 +56,21 @@ final readonly class ContextSerializer
 
     /**
      * The context serialize() gave, typed by the router's routes: a state their enum doesn't
-     * have is the initial one, invalid parameters get their defaults, and routes the router
-     * doesn't have are dropped. A context without route (e.g. sent by another version of the
-     * service) starts at the default route.
+     * have is the initial one, invalid parameters get their defaults, and kept routes the
+     * router doesn't have are dropped. A context without route (e.g. sent by another version
+     * of the service) starts at the default route.
      *
+     * @throws UnknownRouteException for a context at a route the router doesn't have
      * @throws ForgedContextException if the signer didn't sign it
      * @throws \RuntimeException if it isn't a JSON object
      */
     public function unserialize(string $serialized): Context
     {
         $context = self::decode($this->signer->verify($serialized));
+        $current = \is_string($context['route'] ?? null) ? $context['route'] : $this->router->defaultRoute();
+        if (!$this->router->has($current)) {
+            throw new UnknownRouteException($current);
+        }
         $states = \is_array($context['states'] ?? null) ? $context['states'] : [];
         $parameters = \is_array($context['parameters'] ?? null) ? $context['parameters'] : [];
 
@@ -78,11 +87,7 @@ final readonly class ContextSerializer
             );
         }
 
-        return new Context(
-            $this->router,
-            \is_string($context['route'] ?? null) ? $context['route'] : $this->router->defaultRoute(),
-            $routes,
-        );
+        return new Context($this->router, $current, $routes);
     }
 
     /**

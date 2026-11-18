@@ -7,14 +7,17 @@ namespace MiniPaviService\Tests\Core;
 use MiniPaviService\Controller\ControllerState;
 use MiniPaviService\Controller\Pagination\PageParameters;
 use MiniPaviService\Controller\Parameters\NoParameters;
+use MiniPaviService\Controller\Parameters\Values;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
 use MiniPaviService\Core\Context;
 use MiniPaviService\Core\ContextSerializer;
+use MiniPaviService\Core\KeptRoute;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Core\Signing\ForgedContextException;
 use MiniPaviService\Core\Signing\HmacContextSigner;
+use MiniPaviService\Core\UnknownRouteException;
 use MiniPaviService\Tests\Support\CallbackController;
 use MiniPaviService\Tests\Support\FromParameters;
 use MiniPaviService\Tests\Support\SearchController;
@@ -68,9 +71,9 @@ final class ContextSerializerTest extends TestCase
 
     public function testSurvivesSerializationTyped(): void
     {
-        $context = new Context($this->router, 'home');
-        $context->keep(ControllerState::ReadInput, new PageParameters(2));
-        $context->changeRoute('search');
+        $context = new Context($this->router, 'search', [
+            'home' => $this->router->route('home')->restore('read-input', new Values(['page' => 2])),
+        ]);
         $context->keep(SearchState::ReadQuery, new PageParameters(5));
 
         $restored = $this->serializer()->unserialize($this->serializer()->serialize($context));
@@ -78,9 +81,8 @@ final class ContextSerializerTest extends TestCase
         self::assertSame('search', $restored->route());
         self::assertSame(SearchState::ReadQuery, $restored->state());
         self::assertEquals(new PageParameters(5), $restored->parameters());
-        $restored->changeRoute('home');
-        self::assertSame(ControllerState::ReadInput, $restored->state());
-        self::assertEquals(new PageParameters(2), $restored->parameters());
+        // The other route's too, typed by its controller
+        self::assertEquals(new KeptRoute(ControllerState::ReadInput, new PageParameters(2)), $restored->kept()['home']);
     }
 
     public function testParametersSurviveSerializationAsTheyAre(): void
@@ -113,6 +115,19 @@ final class ContextSerializerTest extends TestCase
         self::assertSame(ControllerState::Init, $context->state());
     }
 
+    public function testUnserializeRefusesARouteTheRouterDoesntHave(): void
+    {
+        // E.g. removed in a new version of the service
+        try {
+            $this->serializer()->unserialize('{"route":"removed","states":{"home":"read-input"}}');
+            self::fail('A context at an unknown route was read');
+        } catch (UnknownRouteException $e) {
+            self::assertSame('removed', $e->route);
+            // Not taken for a context that can't be read (\RuntimeException)
+            self::assertNotInstanceOf(\RuntimeException::class, $e);
+        }
+    }
+
     public function testUnserializeTypesWhatWasKeptOrFallsBack(): void
     {
         $context = $this->serializer()->unserialize((string) json_encode([
@@ -134,15 +149,14 @@ final class ContextSerializerTest extends TestCase
 
         self::assertSame(ControllerState::ReadInput, $context->state());
         self::assertEquals(new PageParameters(2), $context->parameters());
-        // A state its enum doesn't have, invalid parameters
-        $context->changeRoute('search');
-        self::assertSame(SearchState::Init, $context->state());
-        self::assertEquals(new PageParameters(), $context->parameters());
-        $context->changeRoute('menu');
-        self::assertSame(ControllerState::Init, $context->state());
+        $kept = $context->kept();
+        // A state its enum doesn't have, invalid parameters: its controller's initial state
+        // (of its enum), and its parameters' defaults (of its class)
+        self::assertSame(SearchState::Init, $kept['search']->state);
+        self::assertEquals(new PageParameters(), $kept['search']->parameters);
+        self::assertSame(ControllerState::Init, $kept['menu']->state);
         // A value of another type, coerced when safe
-        $context->changeRoute('origin');
-        self::assertEquals(new FromParameters('12'), $context->parameters());
+        self::assertEquals(new FromParameters('12'), $kept['origin']->parameters);
         // Routes the router doesn't have are dropped
         self::assertStringNotContainsString('removed', $this->serializer()->serialize($context));
     }
