@@ -57,7 +57,7 @@ final readonly class ArticlePages implements PaginatedList {
     public function onOtherKey(Request $request, ShownPage $page): Response {
         return match ($request->functionKey()) {
             FunctionKey::Summary => Response::goTo($this->article->parent),
-            FunctionKey::Send => $page->turn(1),
+            FunctionKey::Send => $page->next(),
             default => $page->stay(),
         };
     }
