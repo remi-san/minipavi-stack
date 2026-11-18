@@ -10,8 +10,11 @@ use MiniPaviService\Controller\Parameters\NoParameters;
 use MiniPaviService\Controller\Parameters\Parameters;
 use MiniPaviService\Controller\Request;
 use MiniPaviService\Controller\Response;
+use MiniPaviService\Core\ContextSerializer;
 use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Core\Service;
+use MiniPaviService\Core\Signing\ForgedContextException;
+use MiniPaviService\Core\Signing\HmacContextSigner;
 use MiniPaviService\Gateway\CallMode;
 use MiniPaviService\Gateway\ConnectionCode;
 use MiniPaviService\Gateway\GatewayRequest;
@@ -83,6 +86,43 @@ final class ServiceTest extends TestCase
         self::assertSame([LogLevel::INFO], $this->levels());
     }
 
+    public function testContextsOfConnectionsAndBackgroundCallsArentChecked(): void
+    {
+        // Their context isn't read: a service signing its contexts doesn't refuse it
+        $router = $this->routes->build();
+        $service = new Service(
+            $router,
+            Messages::defaults(),
+            new ContextSerializer($router, new HmacContextSigner('secret')),
+            $this->logger,
+        );
+
+        self::assertSame(
+            'menu',
+            $this->contentOf($service->handle(new GatewayRequest(ConnectionCode::Connect, [], 'forged'))),
+        );
+        self::assertNull($service->handle(new GatewayRequest(ConnectionCode::BackgroundCall, [], 'forged')));
+        self::assertSame([LogLevel::INFO, LogLevel::INFO], $this->levels());
+    }
+
+    public function testForgedContextIsAnError(): void
+    {
+        $router = $this->routes->build();
+        $service = new Service(
+            $router,
+            Messages::defaults(),
+            new ContextSerializer($router, new HmacContextSigner('secret')),
+            $this->logger,
+        );
+
+        $answer = $service->handle(
+            new GatewayRequest(FunctionKey::Send, [], '{"route":"directory","states":{},"parameters":{}}'),
+        );
+
+        self::assertStringContainsString(self::errorMessage(), self::line0($answer));
+        self::assertInstanceOf(ForgedContextException::class, $this->error()[1]['exception'] ?? null);
+    }
+
     public function testConnectionStartsAtTheDefaultRoute(): void
     {
         self::assertSame(
@@ -149,7 +189,13 @@ final class ServiceTest extends TestCase
 
     public function testErrorMessageCanBeChanged(): void
     {
-        $service = new Service($this->routes->build(), Messages::defaults()->with(['error' => 'Oops']), $this->logger);
+        $router = $this->routes->build();
+        $service = new Service(
+            $router,
+            Messages::defaults()->with(['error' => 'Oops']),
+            new ContextSerializer($router),
+            $this->logger,
+        );
 
         self::assertStringContainsString(
             'Oops',
@@ -162,7 +208,8 @@ final class ServiceTest extends TestCase
         $this->expectException(MessagesException::class);
         $this->expectExceptionMessage('No text for the messages: error, page.first, page.last, endkey, endkey.shift');
 
-        new Service($this->routes->build(), new Messages(['other' => 'x']));
+        $router = $this->routes->build();
+        new Service($router, new Messages(['other' => 'x']), new ContextSerializer($router));
     }
 
     public function testEndlessPageChangesAreStoppedAndAnsweredAsAnError(): void
@@ -214,7 +261,7 @@ final class ServiceTest extends TestCase
         ));
         $previous = $routes->build();
         $context =
-            (new Service($previous, Messages::defaults()))->handle(
+            (new Service($previous, Messages::defaults(), new ContextSerializer($previous)))->handle(
                 new GatewayRequest(ConnectionCode::Connect, terminal: $this->terminal),
             )->context ?? '';
 
@@ -417,7 +464,11 @@ final class ServiceTest extends TestCase
      */
     private function handle(GatewayRequest $request): ?GatewayResponse
     {
-        return (new Service($this->routes->build(), Messages::defaults(), $this->logger))->handle($request);
+        $router = $this->routes->build();
+
+        return (new Service($router, Messages::defaults(), new ContextSerializer($router), $this->logger))->handle(
+            $request,
+        );
     }
 
     private function connect(): GatewayResponse

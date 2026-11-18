@@ -6,6 +6,7 @@ namespace MiniPaviService\Http;
 
 use MiniPaviService\Client\HtmlClient;
 use MiniPaviService\Client\MiniPaviClient;
+use MiniPaviService\Core\ContextSerializer;
 use MiniPaviService\Core\Router;
 use MiniPaviService\Core\Service;
 use MiniPaviService\Core\Signing\ContextSigner;
@@ -165,8 +166,12 @@ final readonly class KernelBuilder
      */
     private function handler(): RequestHandlerInterface
     {
-        $service = new Service($this->router, $this->messages, $this->logger);
-        $signer = $this->signer();
+        $service = new Service(
+            $this->router,
+            $this->messages,
+            new ContextSerializer($this->router, $this->signer()),
+            $this->logger,
+        );
 
         return new WithUrls(
             new Dispatcher(
@@ -175,7 +180,7 @@ final readonly class KernelBuilder
                     new ConditionalRequestHandler(
                         'gateway',
                         new FromMiniPaviGateway(),
-                        new ServiceRunner($service, new MiniPaviClient(), $signer, $this->logger),
+                        new ServiceRunner($service, new MiniPaviClient(), $this->logger),
                     ),
                     new ConditionalRequestHandler(
                         'web',
@@ -183,7 +188,6 @@ final readonly class KernelBuilder
                         new ServiceRunner(
                             $service,
                             new HtmlClient(new HtmlRenderer(HtmlRenderer::MINITEL_FONT), $this->messages),
-                            $signer,
                             $this->logger,
                         ),
                     ),
