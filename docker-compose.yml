@@ -82,7 +82,7 @@ services:
     image: composer:2.8
     working_dir: /app/services
     volumes:
-      # The framework (remi-san/minipavi-service) comes from its GitHub repository
+      # The framework (remi-san/minipavi-service) comes from Packagist
       - ./services:/app/services
     # Files owned by you rather than root on Linux hosts (no effect on Docker Desktop)
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
