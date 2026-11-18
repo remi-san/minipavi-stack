@@ -10,7 +10,8 @@ unmodified from the upstream release) and, optionally, Asterisk with the V23 sof
 |---|---|
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/` | The stack: one Dockerfile, one target per image, from one download of the upstream release (`MINIPAVI_VERSION`); `gateway/patches/` fixes upstream bugs at build time |
 | `services/browser-redirect.php` | Opens browser requests to MiniPaviAcc, EXTcall and your own services in the local emulator |
-| `services/local-services.sh` | Entrypoint of the `services` image: proxies `http://services/<Name>/` to each service of `LOCAL_SERVICES` |
+| `services/local-services.sh`, `services/local-services.php` | Entrypoint of the `services` image: proxies `http://services/<code>/` to each service of `config/local-services.xml`, and lists them in MiniPaviAcc's directory |
+| `config/local-services.example.xml` | Example of `config/local-services.xml` (git-ignored): your own services' codes, descriptions and URLs |
 
 Your own services run in their own Docker stacks, from their own repositories, joined to this
 stack's `minipavi` network. Their work happens there; this repository only proxies to them.
@@ -76,8 +77,8 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. For each issue:
   still apply `gateway/patches/` and pass the Dockerfile's checks on the upstream files.
 - **In the emulator**: for anything a user sees, open <http://localhost:8081/> and go through
   the affected screens: MiniPaviAcc's home page and directory (*Guide*), EXTcall
-  (<http://localhost:8083/EXTcall/?cid=retrocampus>), and a service of `LOCAL_SERVICES`
-  (type its URL, e.g. `http://services/MyService/`, on the home page).
+  (<http://localhost:8083/EXTcall/?cid=retrocampus>), and a service of
+  `config/local-services.xml` (type its code on the home page, and find it in the directory).
 - **Shell scripts**: `sh -n` on every changed one.
 
 Say in the PR which of these checks were run, and which weren't.
