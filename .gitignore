@@ -4,3 +4,4 @@
 /services/*
 !/services/browser-redirect.php
 dist/
+.claude/worktrees
