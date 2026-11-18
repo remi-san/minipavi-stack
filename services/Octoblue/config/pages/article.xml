@@ -11,7 +11,7 @@ format is documented in framework/README.md. This template is displayed with:
                             and row (from 0, the top of the text area)
   {{page}}, {{pageCount}}   number of the page (from 1), and of pages
 
-The text area (rows 6 to 21, columns 2 to 39) matches ArticleController::COL, WIDTH and
+The text area (rows 6 to 21, columns 2 to 39) matches ArticlePages::COL, WIDTH and
 LINES_PER_PAGE: images are drawn at column 2.
 -->
 <page type="template" keyboard="lowercase" echo="off" scroll="off"

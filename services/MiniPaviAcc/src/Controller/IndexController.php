@@ -51,7 +51,7 @@ final class IndexController extends AbstractController {
         }
 
         if ($request->functionKey() === FunctionKey::Guide) {
-            return Response::goTo(DirectoryController::NAME);
+            return Response::goTo(DirectoryList::NAME);
         }
 
         $contentUrl = $request->contentAsString();
