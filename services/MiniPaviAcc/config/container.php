@@ -9,6 +9,7 @@ use MiniPaviAcc\Controller\IndexController;
 use MiniPaviAcc\Directory;
 use MiniPaviAcc\Directory\Parser\ServicesXmlParser;
 use MiniPaviService\Core\Router;
+use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Message\FrameworkMessage;
@@ -54,8 +55,10 @@ return (new ContainerBuilder())->addDefinitions([
 		->constructor(get('page.directory'), get(Directory::class))
 		->lazy(),
 
-	Router::class => create()
+	RouterBuilder::class => create()
+		->constructor(IndexController::NAME)
 		->method('addRoute', IndexController::NAME, get('controller.'.IndexController::NAME))
-		->method('addRoute', DirectoryController::NAME, get('controller.'.DirectoryController::NAME))
-		->method('setDefaultRoute', IndexController::NAME),
+		->method('addRoute', DirectoryController::NAME, get('controller.'.DirectoryController::NAME)),
+	// Fails if the default route isn't a route
+	Router::class => factory([RouterBuilder::class, 'build']),
 ])->build();
