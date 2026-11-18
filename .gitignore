@@ -1,9 +1,6 @@
 .env
-# Everything in services/ but what this repository tracks: the services linked there (e.g. a
-# symlink to a clone of octoblue-minitel) or created there
+# Everything in services/ but browser-redirect.php: the services built on the framework,
+# linked there (e.g. a symlink to a clone of the service's repository) or created there
 /services/*
-!/services/MiniPaviAcc/
 !/services/browser-redirect.php
-services/*/vendor/
 dist/
-services/*/.phpunit.cache/

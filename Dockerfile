@@ -23,12 +23,6 @@ RUN apk add --no-cache patch \
 RUN grep -qF 'wss://mapasserelleminipavi.com:YYYY/' /src/emulminitel/index.php \
     && grep -qF 'https://mapasserelleminipavi.com:XXXX?action=webmedia' /src/webmedia/webmedia.js \
     && grep -qF 'key="Key123456"' /src/services/EXTcall/extcall.conf
-# The logic of the 1.6.1 MiniPaviAcc/index.php lives, refactored, in the controllers of
-# services/MiniPaviAcc/src/Controller/: a new upstream version must be merged into them by hand.
-RUN printf '%s  %s\n' \
-        9a68ebce107e949c6e37d83fe75e5c966e93e49245f676e2a55ca3763d0d7657 /src/services/MiniPaviAcc/index.php \
-    | sha256sum -c - \
-    || { echo "Upstream MiniPaviAcc/index.php changed: merge it into services/MiniPaviAcc/src/Controller/ and update this checksum" >&2; exit 1; }
 
 # --- Gateway: minipavi.php (WebSocket, telnet, Asterisk, VisuWeb/WebMedia) ----
 FROM php:${PHP_VERSION}-cli-alpine AS gateway
@@ -70,9 +64,9 @@ FROM web AS webmedia
 COPY --from=src /src/webmedia/ /var/www/html/
 
 # --- Services built on the framework: their Composer packages --------------------
-# Every folder of services/ with a composer.json (MiniPaviAcc...). The
-# framework (remi-san/minipavi-service) comes from Packagist, as their
-# composer.lock pins it
+# Every folder of services/ with a composer.json (none is tracked here: those linked
+# or created there). The framework (remi-san/minipavi-service) comes from Packagist,
+# as their composer.lock pins it
 FROM composer:2.8 AS services-vendor
 COPY services/ /app/services/
 RUN for dir in /app/services/*/; do \
@@ -80,11 +74,12 @@ RUN for dir in /app/services/*/; do \
         composer install -d "$dir" --no-dev --no-interaction --no-progress --optimize-autoloader || exit 1; \
     done
 
-# --- MiniPaviAcc (home service) and EXTcall (bridge to third-party servers) ---
+# --- MiniPaviAcc (home service), EXTcall (bridge to third-party servers) and the
+# services built on the framework
 FROM web AS services
-# Services built on the framework (MiniPaviAcc, and those linked or created there):
-# services/, outside the site, with just each service's public/ folder served at
-# /<folder name> (e.g. /MiniPaviAcc). The image has its own copy, under /app; Compose
+# Services built on the framework (those linked or created in services/): services/,
+# outside the site, with just each service's public/ folder served at /<folder name>
+# (e.g. /MyService). The image has its own copy, under /app; Compose
 # mounts the folder instead (SERVICES_DIR), within the stack's parent folder so that
 # services linked there (symlinks to clones beside the stack) resolve. Which services
 # there are is only known when the container starts: services-aliases writes Apache's
@@ -101,23 +96,28 @@ RUN printf '%s\n' \
         'done > /etc/apache2/conf-enabled/framework-services.conf' \
         > /usr/local/bin/services-aliases \
     && chmod +x /usr/local/bin/services-aliases
-# EXTcall: the upstream folder, unmodified (including its own MiniPaviCli.php and
-# extcall.conf, whose connect key the gateway accepts). Browser requests to it are
+# MiniPaviAcc and EXTcall: the upstream folders, unmodified (each with its own
+# MiniPaviCli.php; MiniPaviAcc's directory is its paviacc.conf, and the gateway
+# accepts the connect key of EXTcall's extcall.conf). Browser requests to them are
 # routed by Apache to browser-redirect.php, so that they open in the local emulator.
+COPY --from=src /src/services/MiniPaviAcc/ /var/www/html/MiniPaviAcc/
 COPY --from=src /src/services/EXTcall/ /var/www/html/EXTcall/
 COPY services/browser-redirect.php /var/www/redirect/browser-redirect.php
 RUN a2enmod rewrite \
+    && for dir in MiniPaviAcc EXTcall; do \
+        printf '%s\n' \
+            "<Directory /var/www/html/$dir>" \
+            '    RewriteEngine On' \
+            '    RewriteCond %{HTTP_USER_AGENT} !MiniPAVI' \
+            '    RewriteRule ^ /browser-redirect.php [L]' \
+            '</Directory>'; \
+    done > /etc/apache2/conf-enabled/upstream-services.conf \
     && printf '%s\n' \
-        '<Directory /var/www/html/EXTcall>' \
-        '    RewriteEngine On' \
-        '    RewriteCond %{HTTP_USER_AGENT} !MiniPAVI' \
-        '    RewriteRule ^ /browser-redirect.php [L]' \
-        '</Directory>' \
         'Alias /browser-redirect.php /var/www/redirect/browser-redirect.php' \
         '<Directory /var/www/redirect>' '    Require all granted' '</Directory>' \
-        > /etc/apache2/conf-enabled/extcall.conf
-# At startup, only the services' aliases are written: MiniPaviAcc reads its settings
-# from the environment, and EXTcall stays as shipped
+        > /etc/apache2/conf-enabled/browser-redirect.conf
+# At startup, only the framework services' aliases are written: MiniPaviAcc and
+# EXTcall stay as shipped
 ENTRYPOINT ["docker-php-entrypoint"]
 # Setting ENTRYPOINT clears the inherited CMD
 CMD ["sh", "-c", "services-aliases && exec apache2-foreground"]

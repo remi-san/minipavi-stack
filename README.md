@@ -11,15 +11,15 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open the emulator at <http://localhost:8081/>, which shows the local MiniPaviAcc home page.
+Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home service, MiniPaviAcc.
 
 | URL / port                      | What                                                   |
 | ------------------------------- | ------------------------------------------------------ |
 | http://localhost:8081/          | Minitel emulator, connected to the local gateway       |
 | http://localhost:8080/          | VisuWeb: live sessions, recordings, stats (`minipavi` / `minipavi`) |
 | http://localhost:8082/          | WebMedia page (enter the PIN shown on the Minitel)     |
-| http://localhost:8083/MiniPaviAcc/ | Local home service, opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
-| http://localhost:8083/Octoblue/ | Octoblue Studio service, when linked into `services/` (see [Services in their own repositories](#services-in-their-own-repositories)), opened in the local emulator (code `octoblue` on the home page) |
+| http://localhost:8083/MiniPaviAcc/ | Home service (MiniPavi's MiniPaviAcc), opened in the local emulator (also `/EXTcall/?cid=retrocampus`, etc.) |
+| http://localhost:8083/MyService/ | A service linked or created in `services/` (see [Services built on the framework](#services-built-on-the-framework)), opened in the local emulator (type `http://services/MyService/` on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
 
@@ -32,91 +32,28 @@ To publish a service on a public server, see [Deploying a service](#deploying-a-
 | `minipavi`      | `gateway`    | `minipavi.php`: accepts WebSocket, telnet and Asterisk connections, calls the services |
 | `emulator`      | `emulator`   | `emulminitel` web emulator |
 | `webmedia`      | `webmedia`   | WebMedia page (video/sound/images next to a session) |
-| `services`      | `services`   | `MiniPaviAcc` (home page and directory), the services linked or created in `services/` (e.g. `Octoblue`) and `EXTcall` (bridge to third-party telnet/WS/phone servers). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
+| `services`      | `services`   | MiniPavi's `MiniPaviAcc` (home page and directory) and `EXTcall` (bridge to third-party telnet/WS/phone servers), and the services linked or created in `services/` (e.g. `MyService`). The gateway reaches it at `http://services/...`. It's also published on `127.0.0.1:8083`; opening a service there redirects the browser to the local emulator, which loads that service through the gateway |
 | `asterisk`      | `asterisk`   | Asterisk 22 + spandsp + `app_softmodemminipavi` (profile `asterisk`) |
 
 All images are targets of the single `Dockerfile` and share one download of the
 upstream release, pinned by `MINIPAVI_VERSION` (default `1.6.1`). The entrypoints write
 each component's config from environment variables at startup (see `.env.example`).
 
-The home directory lives in `services/MiniPaviAcc/config/services.xml`. Third-party servers
-go through the local EXTcall, and the minipavi.fr services (chat, weather, SNCF) are reached
-on the internet.
+## MiniPaviAcc and EXTcall
 
-## Customizing the welcome screen
+MiniPaviAcc (the home page and its directory, the *Guide* key) and EXTcall (the bridge to
+third-party servers) are the upstream folders, unmodified, served at `/MiniPaviAcc/` and
+`/EXTcall/`, each with its own bundled `MiniPaviCli.php`:
 
-The welcome screen is described by `services/MiniPaviAcc/config/pages/index.xml` (root element
-`<page type="static">`), which reproduces the stock screen by default. The services listed by the *Guide*
-key are in `config/services.xml` (root element `<services>`, one `<service>` per entry). The
-whole `services/MiniPaviAcc/` folder (config, PHP code and `vendor/`) is mounted into the `services`
-container, so changes show up on the next connection (or press *Répétition* in the emulator).
-No rebuild is needed.
+- MiniPaviAcc's directory is its `paviacc.conf`: minipavi.fr services, and third-party servers
+  through minipavi.fr's EXTcall, all reached on the internet. A local service is opened by
+  typing its URL as the code on the home page, e.g. `http://services/MyService/`.
+- EXTcall's servers and connect key (`Key123456`) are in its `extcall.conf`. The gateway
+  accepts that key in addition to `MINIPAVI_CONNECT_KEY`.
 
-If either file is missing or is not valid XML, the screens using it show "Erreur ! Sommaire
-pour revenir" on line 0, and `docker compose logs services` gives the reason, e.g. the line of
-an XML error. Fix it and press *Sommaire*.
-
-```xml
-<page type="static">
-  <background>accueil.vdt</background>  <!-- optional full-screen Videotex page from this folder -->
-  <text row="2" align="center" color="magenta" size="double">MON MINITEL</text>
-  <line row="5" char="bottom" color="blue"/>
-  <text row="12">Code du service :</text>
-  <input row="13" lines="2"/>
-  <key row="19" col="29">Envoi</key>
-  <endkey/>
-</page>
-```
-
-The comment at the top of the file lists every element and attribute; the full format is in [the framework's README](https://github.com/remi-san/minipavi-service#page-xml-format). With `<page type="template">`,
-`index.xml` can also have `{{placeholders}}`, `<foreach>` loops and `<if>` conditions: the welcome page receives
-`{{services}}` and `{{serviceCount}}`, so it can list the services itself. A `.vdt` background
-can be drawn with any Videotex editor and dropped into the config folder.
-
-### What's in `services/MiniPaviAcc/`
-
-MiniPaviAcc is built on the MiniPavi service framework, [remi-san/minipavi-service](https://github.com/remi-san/minipavi-service)
-(namespace `MiniPaviService`), and only holds what is specific to it (namespace `MiniPaviAcc`). Only
-`public/` is reachable over HTTP, at `/MiniPaviAcc`; everything else sits beside it.
-
-| Path | Origin |
-| ---- | ------ |
-| `public/index.php` | entry point: builds the pages, the directory and the controllers, and runs the framework's `ServiceRunner` |
-| `src/Controller/` | `IndexController` (welcome page) and `DirectoryController` (directory, *Guide* key): the logic of the upstream `index.php`, refactored |
-| `src/Directory.php`, `src/Directory/` | services that can be opened by code: `ServiceList` of `ExternalService`, and `Parser/` (`ServicesXmlParser`: `services.xml` → `ServiceList`) |
-| `config/pages/index.xml` | this repo: welcome page (`type="static"`) |
-| `config/pages/directory.xml` | this repo: directory page shown by the *Guide* key (`type="template"`), filled in with 4 services per page, `{{serviceCount}}`, `{{page}}` and `{{pageCount}}` |
-| `config/services.xml` | this repo: services listed by the *Guide* key (directory) |
-| `composer.json`, `composer.lock` | this repo: the framework, from Packagist (`dev-main`), pinned by the lock file |
-| `vendor/` | installed by Composer, not committed; the framework in `vendor/remi-san/minipavi-service` |
-
-`docker compose up` first runs a one-shot `composer` service that runs `composer install` in
-this folder, so `vendor/` appears locally and is what the container uses. A new version of the
-framework comes with `composer update remi-san/minipavi-service` (see CLAUDE.md for working on
-both at once, through a local clone).
-
-The build checks the checksum of the upstream `index.php`, so bumping `MINIPAVI_VERSION`
-fails loudly until the controllers are re-synced.
-
-The framework requires MiniPaviCli from Packagist as `ludosevilla/minipavi-cli`, the official
-package ([ludosevilla/minipaviCli](https://github.com/ludosevilla/minipaviCli)): `^1.1.1`,
-with `composer.lock` pinning the release. The framework doesn't use its global `VDT_*`,
-`PRO_*` and `MSK_*` constants, which are only defined once `MiniPaviCli` is loaded: it has its
-own (`Vdt\Videotex`, `Vdt\Protocol`, `FunctionKey`). To move to the latest 1.x release:
-
-```sh
-docker compose run --rm composer update
-docker compose up -d --build services
-```
-
-### EXTcall
-
-EXTcall is the upstream folder, unmodified: its own bundled `MiniPaviCli.php` and its
-`extcall.conf`, including its connect key (`Key123456`). The gateway accepts that key
-in addition to `MINIPAVI_CONNECT_KEY`. To open a browser request in the local emulator rather
-than minipavi.fr's, Apache routes browser requests for `/EXTcall/` (those without the
-`MiniPAVI` user agent) to `services/browser-redirect.php`; the gateway's requests still reach
-EXTcall itself.
+To open a browser request in the local emulator rather than minipavi.fr's, Apache routes
+browser requests for both folders (those without the `MiniPAVI` user agent) to
+`services/browser-redirect.php`; the gateway's requests still reach the services themselves.
 
 ## Fixes to upstream
 
@@ -128,34 +65,37 @@ e.g. after a `MINIPAVI_VERSION` bump that fixes or changes the code.
 | ----- | ----- |
 | `wsconnect-handshake-frames.patch` | WebSocket servers that send data right after the handshake (e.g. EXTcall's `hacker`) stay on "Veuillez patienter": the gateway discarded the frames that arrived in the same packet as the handshake response |
 
+## Services built on the framework
+
+Any folder of `services/` with a `composer.json` is a service built on
+[the framework](https://github.com/remi-san/minipavi-service): the `composer` service
+installs its packages, and the `services` container serves its `public/` folder at
+`/<folder name>`. `services/` ignores everything this repository doesn't track, so they are
+created there (see [Developing your own service](#developing-your-own-service)) or linked
+there.
+
 ### Services in their own repositories
 
-A service can live in its own repository, as Octoblue does:
-[remi-san/octoblue-minitel](https://github.com/remi-san/octoblue-minitel), the Minitel version of
-[octobluestudio.com](https://octobluestudio.com/). To run it in this stack, clone it next to
-this repository and link it into `services/`, which ignores everything it doesn't track:
+A service can live in its own repository. To run it in this stack, clone it next to this
+repository and link it into `services/`:
 
 ```sh
-git clone git@github.com:remi-san/octoblue-minitel.git ../octoblue-minitel
-ln -s ../../octoblue-minitel services/Octoblue
-(cd services/Octoblue && composer install)
-docker compose up -d --build services   # http://localhost:8083/Octoblue/, or code octoblue
+git clone git@github.com:<owner>/my-service.git ../my-service
+ln -s ../../my-service services/MyService
+(cd services/MyService && composer install)
+docker compose up -d --build services   # http://localhost:8083/MyService/
 ```
 
 The `services` container mounts this repository's parent folder, read-only, so that the link
 resolves there too (set `STACK_DIR` in `.env` if this repository's folder isn't named
 `minipavi-stack`). A linked service installs its own `vendor/`: the `composer` service only
 installs those of the folders of `services/`. Edits to its config show up on the next
-connection.
-
-Any folder of `services/` with a `composer.json` is a service built on the framework: the
-`composer` service installs its packages, and the `services` image serves its `public/`
-folder at `/<folder name>`.
+connection. On the Minitel, type `http://services/MyService/` on the home page.
 
 ## Developing your own service
 
-[The framework](https://github.com/remi-san/minipavi-service) has the building blocks MiniPaviAcc is made of: XML pages
-and templates, controllers, routing.
+[The framework](https://github.com/remi-san/minipavi-service) has the building blocks: XML
+pages and templates, controllers, routing.
 
 ### From the skeleton
 
@@ -184,9 +124,9 @@ Then, in `services/MyService/`:
 
 `composer lint` checks its pages, `composer cs` and `composer analyse` its code (Mago's
 formatter, linter and analyzer, `mago.toml`). Rename it in `composer.json` (`name`, and the `App\`
-namespace if you wish). To reach it from the Minitel, add it to
-`services/MiniPaviAcc/config/services.xml` (code and URL `http://services/MyService/`), or
-make it the gateway's default service (`MINIPAVI_DEFAULT_URL` in `.env`). The skeleton's own
+namespace if you wish). To reach it from the Minitel, type its URL,
+`http://services/MyService/`, on the home page, or make it the gateway's default service
+(`MINIPAVI_DEFAULT_URL` in `.env`). The skeleton's own
 repository checks it, by creating a service from it.
 
 ### On the host
@@ -198,8 +138,8 @@ MINIPAVI_DEFAULT_URL=http://host.docker.internal:8000/   # in .env
 docker compose up -d minipavi
 ```
 
-To keep the home page instead, add an entry to `services/MiniPaviAcc/config/services.xml`;
-it is picked up without a rebuild.
+To keep the home page instead, type the service's URL there
+(`http://host.docker.internal:8000/`).
 
 ## Asterisk (real Minitel over a phone line)
 
@@ -233,14 +173,13 @@ gateway (the service only does that when `EMULATOR_URL` is not set, as on such a
 `deploy/build.sh` builds a release of a service of `services/`, with Docker:
 
 ```sh
-deploy/build.sh MiniPaviAcc       # dist/MiniPaviAcc.tar.gz
+deploy/build.sh MyService         # dist/MyService.tar.gz
 ```
 
 It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the framework in
-`vendor/`: the server needs neither Composer nor this repository. Octoblue's repository,
-[remi-san/octoblue-minitel](https://github.com/remi-san/octoblue-minitel), has a complete example: its own build script, its nginx
-site (`minitel.octoblue.com`, HTTP and HTTPS without a redirect, the context's secret key in
-a root-only file), and the steps to install, update and check a release.
+`vendor/`: the server needs neither Composer nor this repository. On the server, an nginx
+site can serve `public/` over HTTP and HTTPS without a redirect, with the context's secret key in a
+root-only file.
 
 ## Tools
 
@@ -252,9 +191,9 @@ framework's Composer packages (`composer install` in a service, or in a clone of
 page draws (see [the framework's README](https://github.com/remi-san/minipavi-service#command-line)). In a service:
 
 ```sh
-cd services/MiniPaviAcc && composer install
+cd services/MyService && composer install
 composer lint                                              # its pages, as CI does
-vendor/bin/minipavi preview config/pages/index.xml         # the home page, as text
+vendor/bin/minipavi preview config/pages/home.xml          # the home page, as text
 ```
 
 `minipavi vdt-offset` moves the content of a Videotex page (`.vdt`, e.g. a `<background>`) by
@@ -262,7 +201,7 @@ x columns and y rows (negative: left, up; put `--` before the arguments, or a ne
 number is read as an option):
 
 ```sh
-cd services/Octoblue && composer install                         # a service with .vdt files
+cd services/MyService && composer install                        # a service with .vdt files
 vendor/bin/minipavi vdt-offset --preview -- background.vdt 8 -2   # the screen as text, before and after
 vendor/bin/minipavi vdt-offset -- background.vdt 8 -2 moved.vdt   # writes moved.vdt (or the standard output)
 ```

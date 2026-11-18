@@ -1,10 +1,10 @@
 <?php
-// Browser requests to EXTcall (not from the gateway) are routed here by Apache (see
-// the services stage of the Dockerfile), so that the unmodified EXTcall does not
-// redirect them to the minipavi.fr emulator and gateway, which cannot reach this
-// machine. Redirects to the local emulator, which loads the requested EXTcall page
+// Browser requests to MiniPaviAcc and EXTcall (not from the gateway) are routed here by
+// Apache (see the services stage of the Dockerfile), so that the unmodified upstream
+// services do not redirect them to the minipavi.fr emulator and gateway, which cannot
+// reach this machine. Redirects to the local emulator, which loads the requested page
 // through the local gateway, under the address the gateway reaches this container at.
-// MiniPaviAcc does the same in its src/ServiceRunner.php.
+// The services built on the framework do the same themselves (EMULATOR_URL).
 
 $serviceUrl = 'http://'.(getenv('SERVICES_INTERNAL_HOST') ?: 'services').$_SERVER['REQUEST_URI'];
 $gw = rtrim(getenv('GATEWAY_URL') ?: 'ws://localhost:8182/','/').'/?url='.urlencode($serviceUrl);

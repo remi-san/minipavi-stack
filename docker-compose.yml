@@ -55,9 +55,10 @@ services:
     environment:
       WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
 
-  # MiniPaviAcc + EXTcall, called by the gateway at http://services/...
-  # Opened in a browser (http://localhost:8083/MiniPaviAcc/), a service redirects to
-  # the local emulator, which loads it through the gateway.
+  # MiniPavi's MiniPaviAcc and EXTcall, and the services built on the framework in
+  # services/, called by the gateway at http://services/... Opened in a browser
+  # (http://localhost:8083/MiniPaviAcc/), a service redirects to the local emulator,
+  # which loads it through the gateway.
   services:
     build: { <<: *build, target: services }
     restart: unless-stopped
@@ -65,9 +66,9 @@ services:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
       # Services built on the framework (each one's public/ at /<folder name>, e.g.
-      # /MiniPaviAcc; src/, config/, vendor/ beside it), editable without rebuilding.
+      # /MyService; src/, config/, vendor/ beside it), editable without rebuilding.
       # The stack's parent folder, read-only, so that the services linked into
-      # services/ (symlinks to clones beside the stack, e.g. ../../octoblue-minitel)
+      # services/ (symlinks to clones beside the stack, e.g. ../../my-service)
       # resolve there too
       - ..:/workspace:ro
     environment:
