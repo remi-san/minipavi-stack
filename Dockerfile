@@ -50,6 +50,9 @@ ENTRYPOINT ["/entrypoint.sh"]
 
 # --- Common base for the PHP web pages ----------------------------------------
 FROM php:${PHP_VERSION}-apache AS web
+# PHP's errors go to the log (docker compose logs), never into a page or an answer to the
+# gateway, as with php.ini-production
+RUN printf '%s\n' 'display_errors = Off' 'log_errors = On' > "$PHP_INI_DIR/conf.d/errors.ini"
 # Upstream service configuration files sit next to the scripts and hold keys
 RUN printf '%s\n' \
         '<FilesMatch "\.(conf|xml)$">' '    Require all denied' '</FilesMatch>' \
