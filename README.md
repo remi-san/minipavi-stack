@@ -67,9 +67,8 @@ e.g. after a `MINIPAVI_VERSION` bump that fixes or changes the code.
 
 ## Your own services
 
-Any folder of `services/` with a `composer.json` is a PHP service of your own: the `composer`
-service installs its packages, and the `services` container serves its `public/` folder at
-`/<folder name>`, with `GATEWAY_URL`, `EMULATOR_URL` and `CONTEXT_SECRET` in its environment.
+Any folder of `services/` with a `public/index.php` file is a PHP service of your own:
+The `services` container serves it at `/<folder name>`, with `GATEWAY_URL`, `EMULATOR_URL` and `CONTEXT_SECRET` in its environment.
 `services/` ignores everything this repository doesn't track, so they are created there or
 linked there.
 
@@ -125,20 +124,6 @@ docker compose --profile asterisk up -d --build
 - The AMI (5038) is never published; only the gateway reaches it on the compose network.
 - SIP and RTP use UDP ports 5060 and 10000–10050. On Docker Desktop (macOS/Windows), UDP
   NAT can garble modem audio. A Linux host is the most reliable choice for calls.
-
-## Deploying a service
-
-A service of `services/` can run on any server with nginx and PHP-FPM, called by the public
-MiniPavi gateway. `deploy/build.sh` builds a release of it, with Docker:
-
-```sh
-deploy/build.sh MyService         # dist/MyService.tar.gz
-```
-
-It holds `public/` (the web root), `src/`, `config/` and `vendor/`, with the service's
-Composer packages installed: the server needs neither Composer nor this repository. On the
-server, an nginx site can serve `public/` over HTTP and HTTPS without a redirect, with the
-context's secret key in a root-only file.
 
 ## Useful commands
 
