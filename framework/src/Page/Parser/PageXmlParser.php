@@ -27,15 +27,13 @@ use MiniPaviService\Xml\XmlException;
 
 /**
  * Reads a page XML file (root element <page>, format documented in the framework's README.md)
- * into a MinitelPage, whose content the type attribute of <page> gives: StaticContent for
- * type="static", TemplateContent, with {{placeholders}} and instructions (<foreach>,
- * <if>), for type="template". Anything unknown or invalid throws a PageXmlException
- * giving the file and line.
+ * into a MinitelPage, whose content the type attribute of <page> gives (PageType):
+ * StaticContent for type="static", TemplateContent, with {{placeholders}} and instructions
+ * (<foreach>, <if>), for type="template". Anything unknown or invalid throws a
+ * PageXmlException giving the file and line.
  */
 final class PageXmlParser
 {
-    private const TYPES = ['static', 'template'];
-
     /**
      * @param Messages $messages the service's messages (e.g. MessagesXmlParser::defaults() for the
      *                           framework's only), which a page's <message> redefine
@@ -78,16 +76,14 @@ final class PageXmlParser
         } catch (XmlException $e) {
             throw new PageXmlException($e->getMessage(), 0, $e);
         }
-        $type = trim((string) $root['type']);
-        if (!in_array($type, self::TYPES, strict: true)) {
-            throw new PageXmlException(
-                "{$name}: <page>: "
-                . ($type === '' ? 'type is missing' : "type=\"{$type}\" is unknown")
-                . ' (type="'
-                . implode('" or type="', self::TYPES)
-                . '")',
-            );
-        }
+        $type = self::setting(
+            $root,
+            attribute: 'type',
+            enum: PageType::class,
+            name: $name,
+        ) ?? throw new PageXmlException(
+            self::at($root, $name) . ': <page>: type is missing (' . self::choices('type', PageType::class) . ')',
+        );
 
         $setup = new Setup(
             self::setting($root, attribute: 'keyboard', enum: Keyboard::class, name: $name),
@@ -98,21 +94,17 @@ final class PageXmlParser
         $messages = $this->messages->with($this->messageTexts($root, $name));
         $parsed = NodesParser::standard($this->elementsOf(new PageFiles($baseDir), $messages), $name)->parse(
             $root,
-            TagPosition::page(template: $type === 'template'),
+            TagPosition::page(template: $type->isTemplate()),
         );
+
         $template = new TemplateContent(new Nodes($parsed->nodes));
-        if ($type === 'template') {
-            return new MinitelPage($template, $messages, $parsed->input, $setup);
-        }
 
-        // Static page: elements are built now, so that their errors are found now
-        try {
-            $display = $template->display([]);
-        } catch (TemplateException $e) {
-            throw new PageXmlException($e->getMessage(), 0, $e);
-        }
-
-        return new MinitelPage(new StaticContent($display), $messages, $parsed->input, $setup);
+        return new MinitelPage(
+            $type->isTemplate() ? $template : self::staticContent($template),
+            $messages,
+            $parsed->input,
+            $setup,
+        );
     }
 
     /**
@@ -147,18 +139,49 @@ final class PageXmlParser
         }
 
         return (
-            $enum::tryFrom($value) ?? throw new PageXmlException(\sprintf(
-                '%s line %d: <page>: %s="%s" is unknown (%s)',
-                $name,
-                dom_import_simplexml($root)->getLineNo(),
-                $attribute,
-                $value,
-                implode(' or ', array_map(
-                    static fn(\BackedEnum $case) => "{$attribute}=\"{$case->value}\"",
-                    $enum::cases(),
-                )),
-            ))
+            $enum::tryFrom($value) ?? throw new PageXmlException(
+                self::at($root, $name)
+                . ": <page>: {$attribute}=\"{$value}\" is unknown ("
+                . self::choices($attribute, $enum)
+                . ')',
+            )
         );
+    }
+
+    /**
+     * The values an attribute of <page> can have, for its errors: attribute="a" or attribute="b"
+     *
+     * @param class-string<\BackedEnum> $enum
+     */
+    private static function choices(string $attribute, string $enum): string
+    {
+        return implode(' or ', array_map(
+            static fn(\BackedEnum $case) => "{$attribute}=\"{$case->value}\"",
+            $enum::cases(),
+        ));
+    }
+
+    /**
+     * Where <page> is, in its errors: "file line n"
+     */
+    private static function at(\SimpleXMLElement $root, string $name): string
+    {
+        return $name . ' line ' . dom_import_simplexml($root)->getLineNo();
+    }
+
+    /**
+     * The content of a static page: its elements built now, so that their errors are found
+     * when it is parsed
+     *
+     * @throws PageXmlException for an element that can't be built
+     */
+    private static function staticContent(TemplateContent $template): StaticContent
+    {
+        try {
+            return new StaticContent($template->display([]));
+        } catch (TemplateException $e) {
+            throw new PageXmlException($e->getMessage(), 0, $e);
+        }
     }
 
     /**
