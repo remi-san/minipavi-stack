@@ -18,10 +18,6 @@ use MiniPaviService\Vdt\Vdt;
  */
 final class IndexController extends AbstractController {
 
-    public function parametersType(): string {
-        return NoParameters::class;
-    }
-
     public const NAME = 'home';
 
     public function __construct(
