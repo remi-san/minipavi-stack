@@ -55,57 +55,23 @@ services:
     environment:
       WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
 
-  # MiniPavi's MiniPaviAcc and EXTcall, and your own services in
-  # services/, called by the gateway at http://services/... Opened in a browser
-  # (http://localhost:8083/MiniPaviAcc/), a service redirects to the local emulator,
-  # which loads it through the gateway.
+  # MiniPavi's MiniPaviAcc and EXTcall, and a proxy to your own services (each in
+  # its own Docker stack, see config/local-services.example.xml), called by the gateway at
+  # http://services/... Opened in a browser (http://localhost:8083/MiniPaviAcc/), a
+  # service redirects to the local emulator, which loads it through the gateway.
   services:
     build: { <<: *build, target: services }
     restart: unless-stopped
     ports:
       - "127.0.0.1:${SERVICES_PORT:-8083}:80"
     volumes:
-      # Your own services (each one's public/ at /<folder name>, e.g.
-      # /MyService; src/, config/, vendor/ beside it), editable without rebuilding.
-      # The stack's parent folder, read-only, so that the services linked into
-      # services/ (symlinks to clones beside the stack, e.g. ../../my-service)
-      # resolve there too
-      - ..:/workspace:ro
+      # Your own services, in local-services.xml (git-ignored): proxied at /<code>/
+      # and listed in MiniPaviAcc's directory, read when the container starts
+      - ./config:/etc/minipavi/config:ro
     environment:
-      # services/ in the mount above: the stack's folder name, minipavi-stack unless set
-      SERVICES_DIR: /workspace/${STACK_DIR:-minipavi-stack}/services
+      # Where browser requests are sent (browser-redirect.php)
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       EMULATOR_URL: http://localhost:${EMULATOR_PORT:-8081}/
-      # Key signing the context the services send to the gateway
-      CONTEXT_SECRET: ${CONTEXT_SECRET:-LocalContextSecret}
-    depends_on:
-      composer: { condition: service_completed_successfully }
-
-  # Installs the Composer packages of every service of your own (each
-  # folder of services/ with a composer.json) into its vendor/, then exits. Runs on
-  # every "up"; a no-op once each vendor/ matches its composer.lock.
-  composer:
-    image: composer:2.8
-    working_dir: /app/services
-    volumes:
-      - ./services:/app/services
-    # Files owned by you rather than root on Linux hosts (no effect on Docker Desktop)
-    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
-    environment:
-      COMPOSER_HOME: /tmp/composer
-    # Runs composer with the command's arguments in each service, so that
-    # "docker compose run --rm composer update" updates them all
-    entrypoint:
-      - sh
-      - -c
-      - |
-        for dir in */; do
-          [ -f "$${dir}composer.json" ] || continue
-          echo "== $$dir"
-          composer -d "$$dir" "$$@" || exit 1
-        done
-      - composer
-    command: [install, --no-dev, --no-interaction, --no-progress]
 
   asterisk:
     profiles: [asterisk]
@@ -130,6 +96,12 @@ services:
       SIP_USERNAME: ${SIP_USERNAME:-}
       SIP_PASSWORD: ${SIP_PASSWORD:-}
     depends_on: [minipavi]
+
+# Named, so that your own services' stacks can join it (as an external network) and
+# be reached by the stack at their container's name or alias, e.g. http://my-service/
+networks:
+  default:
+    name: minipavi
 
 volumes:
   minipavi-logs:
