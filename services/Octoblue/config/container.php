@@ -5,6 +5,7 @@
 
 use DI\ContainerBuilder;
 use MiniPaviService\Core\Router;
+use MiniPaviService\Core\RouterBuilder;
 use MiniPaviService\Http\Emulator\EmulatorConfig;
 use MiniPaviService\Http\Url\RequestUrl;
 use MiniPaviService\Message\FrameworkMessage;
@@ -59,10 +60,10 @@ $definitions = [
 		$home,
 	)->lazy(),
 ];
-$router = create()
+$routes = create()
+	->constructor($home)
 	->method('addRoute', $home, get('controller.'.$home))
-	->method('addRoute', $games, get('controller.'.$games))
-	->method('setDefaultRoute', $home);
+	->method('addRoute', $games, get('controller.'.$games));
 
 // Each article is a screen, whose route is its file name
 foreach (glob("$config/articles/*.xml") as $file) {
@@ -71,8 +72,10 @@ foreach (glob("$config/articles/*.xml") as $file) {
 	$definitions["controller.$route"] = create(ArticleController::class)
 		->constructor(get('page.article'), get("article.$route"))
 		->lazy();
-	$router->method('addRoute', $route, get("controller.$route"));
+	$routes->method('addRoute', $route, get("controller.$route"));
 }
-$definitions[Router::class] = $router;
+$definitions[RouterBuilder::class] = $routes;
+// Fails if the default route isn't a route
+$definitions[Router::class] = factory([RouterBuilder::class, 'build']);
 
 return (new ContainerBuilder())->addDefinitions($definitions)->build();
