@@ -157,7 +157,9 @@ address is rewritten, but not URLs in its answers. A request from a browser rath
 gateway opens the service in the local emulator, so the service doesn't have to, unless it
 asks for the service's HTML version: `?web=true`, as minipavi-service's services show their
 pages (e.g. http://localhost:8083/MYSERVICE/?web=true), or the `/web` path and the paths
-under it (e.g. http://localhost:8083/MYSERVICE/web). That one is proxied to the service.
+under it (e.g. http://localhost:8083/MYSERVICE/web). That one is proxied to the service, as
+are the files its pages load (fonts, stylesheets, scripts, images), whatever their path: only
+the browser's page openings (`Sec-Fetch-Dest: document`) go to the emulator.
 Its own settings (e.g. the key signing its context) are in its own stack.
 
 ### On the host
