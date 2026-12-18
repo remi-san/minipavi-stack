@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 Your own services, each running in its own Docker stack (or on the host). Copy this file
-to local-services.xml (git-ignored) and restart the services container:
-
-    docker compose up -d --force-recreate services
+to local-services.xml (git-ignored) and recreate the services container, as the README
+shows (the command isn't written here: XML comments can't hold a double hyphen).
 
 For each service:
 - code: what the user types on MiniPaviAcc's home page (case-insensitive), and its path:
