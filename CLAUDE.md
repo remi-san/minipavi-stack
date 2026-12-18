@@ -11,6 +11,7 @@ unmodified from the upstream release) and, optionally, Asterisk with the V23 sof
 | `Dockerfile`, `docker-compose.yml`, `gateway/`, `web/`, `asterisk/` | The stack: one Dockerfile, one target per image, from one download of the upstream release (`MINIPAVI_VERSION`); `gateway/patches/` fixes upstream bugs at build time |
 | `services/browser-redirect.php` | Opens browser requests to MiniPaviAcc, EXTcall and your own services in the local emulator |
 | `services/local-services.sh`, `services/local-services.php` | Entrypoint of the `services` image: proxies `http://services/<code>/` to each service of `config/local-services.xml`, and lists them in MiniPaviAcc's directory |
+| `.github/workflows/ci.yml`, `.github/scripts/` | CI: shell scripts, Compose file, and the stack built, started and reached through the gateway (not Asterisk) |
 | `config/local-services.example.xml` | Example of `config/local-services.xml` (git-ignored): your own services' codes, descriptions and URLs |
 
 Your own services run in their own Docker stacks, from their own repositories, joined to this
@@ -81,7 +82,8 @@ Work is tracked in GitHub issues on `remi-san/minipavi-stack`. For each issue:
   `config/local-services.xml` (type its code on the home page, and find it in the directory).
 - **Shell scripts**: `sh -n` on every changed one.
 
-Say in the PR which of these checks were run, and which weren't.
+CI runs the shell, Compose and stack checks on every PR (not Asterisk's build, nor the
+emulator screens). Say in the PR which of these checks were run, and which weren't.
 
 ## Conventions
 
