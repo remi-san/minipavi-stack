@@ -7,6 +7,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # By hand, from the Actions tab or with `gh workflow run CI`
+  workflow_dispatch:
 
 permissions:
   contents: read
