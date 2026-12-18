@@ -155,8 +155,9 @@ The proxy strips `/<code>`: the service sees `/page` for `/MYSERVICE/page`, with
 (e.g. its next page) must be `http://services/MYSERVICE/...`: a `Location` header to its own
 address is rewritten, but not URLs in its answers. A request from a browser rather than the
 gateway opens the service in the local emulator, so the service doesn't have to, unless it
-asks for the service's HTML version (`?web=true`, as minipavi-service's services show their
-pages, e.g. http://localhost:8083/MYSERVICE/?web=true): that one is proxied to the service.
+asks for the service's HTML version: `?web=true`, as minipavi-service's services show their
+pages (e.g. http://localhost:8083/MYSERVICE/?web=true), or the `/web` path and the paths
+under it (e.g. http://localhost:8083/MYSERVICE/web). That one is proxied to the service.
 Its own settings (e.g. the key signing its context) are in its own stack.
 
 ### On the host
