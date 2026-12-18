@@ -16,9 +16,11 @@ services:
     build: { <<: *build, target: gateway }
     restart: unless-stopped
     ports:
-      - "${WS_PORT:-8182}:8182"          # WebSocket (emulator, minitel clients)
-      - "${TELNET_PORT:-8180}:8180"      # raw TCP "telnet" access
-      - "${VISUWEB_PORT:-8080}:8080"     # VisuWeb admin + WebMedia API
+      # On localhost only, unless PUBLISH_ADDRESS opens them to the LAN (e.g. 0.0.0.0
+      # for a Wi-Fi Minitel adapter): VisuWeb has a default login
+      - "${PUBLISH_ADDRESS:-127.0.0.1}:${WS_PORT:-8182}:8182"        # WebSocket (emulator, minitel clients)
+      - "${PUBLISH_ADDRESS:-127.0.0.1}:${TELNET_PORT:-8180}:8180"    # raw TCP "telnet" access
+      - "${PUBLISH_ADDRESS:-127.0.0.1}:${VISUWEB_PORT:-8080}:8080"   # VisuWeb admin + WebMedia API
     environment:
       MINIPAVI_CONNECT_KEY: ${MINIPAVI_CONNECT_KEY:-LocalKey1234}
       MINIPAVI_HOST: localhost
@@ -42,7 +44,7 @@ services:
     build: { <<: *build, target: emulator }
     restart: unless-stopped
     ports:
-      - "${EMULATOR_PORT:-8081}:80"
+      - "${PUBLISH_ADDRESS:-127.0.0.1}:${EMULATOR_PORT:-8081}:80"
     environment:
       GATEWAY_URL: ws://localhost:${WS_PORT:-8182}/
       WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
@@ -51,7 +53,7 @@ services:
     build: { <<: *build, target: webmedia }
     restart: unless-stopped
     ports:
-      - "${WEBMEDIA_PORT:-8082}:80"
+      - "${PUBLISH_ADDRESS:-127.0.0.1}:${WEBMEDIA_PORT:-8082}:80"
     environment:
       WEBMEDIA_URL: http://localhost:${VISUWEB_PORT:-8080}?action=webmedia
 
@@ -80,9 +82,10 @@ services:
       target: asterisk
       args:
         MINIPAVI_VERSION: ${MINIPAVI_VERSION:-1.6.1}
-        ASTERISK_VERSION: ${ASTERISK_VERSION:-22}
+        ASTERISK_VERSION: ${ASTERISK_VERSION:-22.12.0}
     restart: unless-stopped
     ports:
+      # On every interface: the ATA registers from the LAN (with MINITEL_SIP_PASSWORD)
       - "5060:5060/udp"
       - "${RTP_START:-10000}-${RTP_END:-10050}:${RTP_START:-10000}-${RTP_END:-10050}/udp"
     environment:

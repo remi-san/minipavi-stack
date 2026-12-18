@@ -1,0 +1,55 @@
+# Checks every pull request and push to main: the shell scripts, the Compose
+# file, and that the stack builds and starts. The Asterisk image is left out: it
+# compiles Asterisk, in 10 to 15 minutes.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Syntax of every shell script (the entrypoints run under /bin/sh)
+      - name: Shell scripts
+        run: git ls-files '*.sh' | xargs -n1 sh -n
+      # The Compose file, with the asterisk profile, as .env.example sets it up
+      - name: Compose file
+        run: |
+          cp .env.example .env
+          docker compose --profile asterisk config -q
+
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          cp .env.example .env
+          # A service of your own, as in the README, to check its proxy is written
+          cp config/local-services.example.xml config/local-services.xml
+          docker compose build
+      - name: Start
+        run: docker compose up -d --wait --wait-timeout 120
+      # The pages the README points to answer, a browser opening MiniPaviAcc is sent
+      # to the emulator, and the services' proxy lists the example service
+      - name: Pages
+        run: |
+          curl -fsS -o /dev/null http://localhost:8081/
+          curl -fsS -o /dev/null http://localhost:8082/
+          curl -fsS -o /dev/null -u minipavi:minipavi http://localhost:8080/
+          curl -sS -o /dev/null -w '%{redirect_url}\n' http://localhost:8083/MiniPaviAcc/ \
+            | grep -F 'http://localhost:8081/'
+          docker compose logs services | grep -F 'Proxying /MYSERVICE/'
+      # A Minitel connecting to the gateway gets MiniPaviAcc's home page
+      - name: Home page through the gateway
+        run: python3 .github/scripts/gateway-home.py 8182
+      - name: Logs
+        if: failure()
+        run: docker compose logs

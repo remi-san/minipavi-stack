@@ -4,6 +4,16 @@ Docker setup to run the whole [MiniPavi](https://github.com/ludosevilla/minipavi
 stack locally: gateway, browser emulator, WebMedia, home services and, optionally, an
 Asterisk server with the V23 softmodem for real Minitels.
 
+This project isn't affiliated with MiniPavi: it builds images from MiniPavi's
+[releases](https://github.com/ludosevilla/minipavi/releases), unmodified except for the
+[fixes](#fixes-to-upstream) in `gateway/patches/`.
+
+## Requirements
+
+- Docker with Compose v2 (`docker compose`), e.g. Docker Desktop or Docker Engine on Linux.
+- An internet connection for the first build, which downloads MiniPavi's release (and
+  Asterisk's, with the `asterisk` profile).
+
 ## Quick start
 
 ```sh
@@ -12,6 +22,8 @@ docker compose up -d --build
 ```
 
 Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home service, MiniPaviAcc.
+The ports are published on this machine only (`127.0.0.1`): see [On the LAN](#on-the-lan) to
+reach the gateway from a Minitel adapter.
 
 | URL / port                      | What                                                   |
 | ------------------------------- | ------------------------------------------------------ |
@@ -22,6 +34,25 @@ Open the emulator at <http://localhost:8081/>, which shows MiniPavi's home servi
 | http://localhost:8083/MYSERVICE/ | A service of your own, in its own Docker stack (see [Your own services](#your-own-services)), opened in the local emulator (type its code, `MYSERVICE`, on the home page) |
 | `ws://localhost:8182/`          | Gateway WebSocket (emulators, ESP32 / Wi-Fi Minitel adapters) |
 | `localhost:8180`                | Gateway raw TCP ("telnet") access                     |
+
+## On the LAN
+
+By default, every port is published on `127.0.0.1`, so only this machine reaches the stack.
+To connect a Wi-Fi Minitel adapter (ESP32...) or a telnet client from the LAN, publish the
+gateway, emulator and WebMedia ports on every interface:
+
+```sh
+# in .env
+PUBLISH_ADDRESS=0.0.0.0
+VISUWEB_PASSWORD=<random>   # VisuWeb is then reachable from the LAN
+
+docker compose up -d
+```
+
+The adapter then connects to `ws://<this machine's LAN IP>:8182/`. The emulator and WebMedia
+pages connect the browser to `localhost`, so they still work from this machine only. The
+services' port (8083) always stays on `127.0.0.1`, and Asterisk's SIP and RTP ports are
+always on every interface (see [Asterisk](#asterisk-real-minitel-over-a-phone-line)).
 
 ## Services
 
@@ -159,6 +190,9 @@ docker compose --profile asterisk up -d --build
 - **SIP trunk (optional):** set `SIP_SERVER`, `SIP_USERNAME` and `SIP_PASSWORD` to take
   calls from the phone network and to let EXTcall dial phone Minitel servers.
 - The AMI (5038) is never published; only the gateway reaches it on the compose network.
+  SIP and RTP are published on every interface, whatever `PUBLISH_ADDRESS` is, for the ATA.
+- The build uses Asterisk 22.12.0: set `ASTERISK_VERSION` to another exact release of
+  <https://downloads.asterisk.org/pub/telephony/asterisk/releases/> to change it.
 - SIP and RTP use UDP ports 5060 and 10000–10050. On Docker Desktop (macOS/Windows), UDP
   NAT can garble modem audio. A Linux host is the most reliable choice for calls.
 
