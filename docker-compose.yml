@@ -82,7 +82,7 @@ services:
       target: asterisk
       args:
         MINIPAVI_VERSION: ${MINIPAVI_VERSION:-1.6.1}
-        ASTERISK_VERSION: ${ASTERISK_VERSION:-22}
+        ASTERISK_VERSION: ${ASTERISK_VERSION:-22.12.0}
     restart: unless-stopped
     ports:
       # On every interface: the ATA registers from the LAN (with MINITEL_SIP_PASSWORD)

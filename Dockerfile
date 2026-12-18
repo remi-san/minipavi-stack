@@ -111,7 +111,9 @@ CMD ["apache2-foreground"]
 
 # --- Asterisk build: spandsp + Asterisk + MiniPavi V23 softmodem module -------
 FROM debian:bookworm-slim AS asterisk-build
-ARG ASTERISK_VERSION=22
+# An exact release, from releases/, which keeps every version (asterisk-22-current
+# changes with each release)
+ARG ASTERISK_VERSION=22.12.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential autoconf automake libtool pkg-config wget ca-certificates \
         unzip bzip2 patch xmlstarlet libtiff-dev libjpeg-dev libedit-dev uuid-dev \
@@ -122,7 +124,7 @@ RUN cd /tmp && unzip -q /minipavi/spandsp-3.0.0/master.zip && cd spandsp-master 
     && ./bootstrap.sh && ./configure --prefix=/usr \
     && make -j"$(nproc)" && make install && make install DESTDIR=/out
 RUN cd /tmp \
-    && wget -qO- "https://downloads.asterisk.org/pub/telephony/asterisk/asterisk-${ASTERISK_VERSION}-current.tar.gz" | tar xz \
+    && wget -qO- "https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-${ASTERISK_VERSION}.tar.gz" | tar xz \
     && cd asterisk-*/ \
     && cp /minipavi/app_softmodemminipavi.c apps/ \
     && ./configure --with-pjproject-bundled \
